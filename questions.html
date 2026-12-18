@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-build="9e0465ac35" data-access="contributors">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions · MemoryCraft</title>
+<meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
+<link rel="stylesheet" href="assets/site.css?v=9e0465ac35">
+<script defer src="assets/site.js?v=9e0465ac35"></script>
+<script>
+  (function () {
+    try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  })();
+</script>
+</head>
+<body data-page="questions">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="index.html">MemoryCraft</a>
+    <nav class="site-nav" aria-label="Pages"><a href="index.html">Overview</a><a href="results.html">Results</a><a href="questions.html" aria-current="page">Questions</a><a href="method.html">Method and caveats</a><a href="submit.html">How to submit</a></nav>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch between light and dark">Light / dark</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+<h1>Questions</h1>
+
+<p class="lede">Each of the 1,209 questions: the answer every run gave, the judge's verdict, and, where the benchmark labels its evidence, what the memory system retrieved. This page is open to contributors.</p>
+<div class="card" id="q-gate" hidden>
+  <h2>For contributors</h2>
+  <p>Per-question answers are shared with people who have contributed results to MemoryCraft. Every score on this site stays public: see <a href="results.html">Results</a>.</p>
+  <form id="q-gate-form" class="gate-form">
+    <label for="q-key">Access key</label>
+    <input type="password" id="q-key" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <button class="btn primary" type="submit" id="q-open">Open</button>
+    <label class="check"><input type="checkbox" id="q-remember"> Remember on this device</label>
+  </form>
+  <p class="small" id="q-gate-msg" role="status"></p>
+  <p class="small muted">No key yet? <a href="submit.html">How to contribute</a>.</p>
+</div>
+<div id="q-app">
+<div class="notice" id="q-licence"></div>
+<div class="filters" id="q-filters" aria-label="Filters for the question list"></div>
+<div class="q-layout">
+  <div>
+    <p class="small muted" id="q-count" style="margin-top:0"></p>
+    <div class="q-list" id="q-list"></div>
+  </div>
+  <div class="q-detail card" id="q-detail" style="margin:0" aria-live="polite"><p class="muted">Choose a question from the list.</p></div>
+</div>
+</div>
+<script defer src="assets/questions.js?v=9e0465ac35"></script>
+
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <p>MemoryCraft · built 18 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
+  </div>
+</footer>
+<div id="tip" class="tip" role="status" hidden></div>
+</body>
+</html>

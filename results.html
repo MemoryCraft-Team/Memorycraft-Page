@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-build="9e0465ac35" data-access="contributors">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · MemoryCraft</title>
+<meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
+<link rel="stylesheet" href="assets/site.css?v=9e0465ac35">
+<script defer src="assets/site.js?v=9e0465ac35"></script>
+<script>
+  (function () {
+    try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  })();
+</script>
+</head>
+<body data-page="results">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="index.html">MemoryCraft</a>
+    <nav class="site-nav" aria-label="Pages"><a href="index.html">Overview</a><a href="results.html" aria-current="page">Results</a><a href="questions.html">Questions</a><a href="method.html">Method and caveats</a><a href="submit.html">How to submit</a></nav>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch between light and dark">Light / dark</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+<h1>Results</h1>
+<p class="lede">Every cell of the grid: five memory systems and two baselines, two frameworks, four models, two regimes. All cells answer the same 1,209 questions.</p>
+
+<div class="filters" id="filters" aria-label="Filters for everything below"></div>
+
+<div class="card">
+  <h2>All 60 cells</h2>
+  <p class="sub" id="grid-sub"></p>
+  <div id="grid"></div>
+  <p class="small muted" id="grid-notes"></p>
+</div>
+
+<div class="card">
+  <h2 id="regime-title">Single-turn against multi-turn</h2>
+  <p class="sub" id="regime-sub"></p>
+  <div class="legend" id="regime-legend"></div>
+  <div class="chart" id="regime-chart"></div>
+  <h3>Ranking, with ties</h3>
+  <p class="small muted" id="rank-sub"></p>
+  <div id="rank"></div>
+</div>
+
+<div class="card">
+  <h2 id="bench-title">By benchmark</h2>
+  <p class="sub" id="bench-sub"></p>
+  <div id="bench"></div>
+  <details class="tv"><summary>Time questions against all other questions (LoCoMo and LongMemEval)</summary><div id="bench-time"></div></details>
+  <details class="tv"><summary>By question type</summary><div id="bench-types"></div></details>
+</div>
+
+<div class="card">
+  <h2 id="use-title">How the agents used memory</h2>
+  <p class="sub">Multi-turn runs only. A turn is one model call; a search is one call to a memory search tool. Tool-call success is the share of a question's tool calls that worked, averaged over questions; a model and framework pair under 90% would be left out of the comparison.</p>
+  <div id="use"></div>
+</div>
+
+<div class="card">
+  <h2 id="cost-title">Cost per question</h2>
+  <p class="sub">Tokens the agent used per question, split by cache status because cached input is billed at a fraction of the price. Set your own prices in the filter row; the default is one model's list price. Building the memory store is a separate, one-off cost (below).</p>
+  <div class="legend" id="cost-legend"></div>
+  <h3>Multi-turn</h3>
+  <div class="chart" id="cost-multi"></div>
+  <h3>Single-turn</h3>
+  <div class="chart" id="cost-single"></div>
+  <h3>Cost against accuracy, multi-turn</h3>
+  <div class="chart" id="cost-scatter"></div>
+  <div id="cost-table"></div>
+  <h3>Building the store</h3>
+  <p id="ingest-note"></p>
+</div>
+
+<div class="card">
+  <h2>Run-to-run spread</h2>
+  <p class="sub">Two systems, both regimes, each run three times on the same 197 questions (DeepSeek V4 Flash, OpenClaw). Dots are single runs, the tick is their mean, the band is one standard deviation either side.</p>
+  <div class="legend" id="noise-legend"></div>
+  <div class="chart" id="noise"></div>
+  <p>Pooled over the four conditions, one run's judge accuracy varies by about <strong>1.2 points</strong> (standard deviation) on 197 questions. This site treats two scores that differ by <strong>2.4 points or less</strong> as a tie. On the full 1,209 questions the spread should be smaller, so this is on the cautious side. It was measured for two of the five systems only.</p>
+</div>
+
+<div class="card">
+  <h2>Three more reference points</h2>
+  <h3>One shared search tool for all five systems</h3>
+  <p class="small muted">Multi-turn, DeepSeek V4 Flash, OpenClaw. Each system normally brings its own tools; here all five sit behind one identical search tool, so differences come from the memory and not from the tool's design.</p>
+  <div id="matched"></div>
+  <h3>How good could retrieval be?</h3>
+  <p class="small muted">The model is handed the gold evidence directly, on the 2,650 questions of the three benchmarks that label evidence (a larger question set than the 1,209). DeepSeek V4 Flash, OpenClaw.</p>
+  <div id="oracle"></div>
+  <h3 id="ret-title">Did the right evidence come back?</h3>
+  <p class="small muted">On the 389 answerable questions of LoCoMo, LongMemEval and MemBench in the question set. Supermemory, MemOS and MemGPT store text word for word, so a gold evidence turn is either in a retrieved item or not. Mem0 and Hindsight store rewritten facts; for them “retrieved” means at least half the content words of the gold answer appear in the retrieved facts, which is a rougher test.</p>
+  <div id="retrieval"></div>
+</div>
+
+<div class="card">
+  <h2>Every cell as a table</h2>
+  <p class="sub">Click a column head to sort. <a href="#" id="csv">Download as CSV</a> · <a href="data/cells.json">cells.json</a></p>
+  <div id="all"></div>
+</div>
+
+<script defer src="assets/results.js?v=9e0465ac35"></script>
+
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <p>MemoryCraft · built 18 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
+  </div>
+</footer>
+<div id="tip" class="tip" role="status" hidden></div>
+</body>
+</html>

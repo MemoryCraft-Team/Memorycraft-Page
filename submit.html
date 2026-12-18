@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-build="9e0465ac35" data-access="contributors">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to submit · MemoryCraft</title>
+<meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
+<link rel="stylesheet" href="assets/site.css?v=9e0465ac35">
+<script defer src="assets/site.js?v=9e0465ac35"></script>
+<script>
+  (function () {
+    try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  })();
+</script>
+</head>
+<body data-page="submit">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="index.html">MemoryCraft</a>
+    <nav class="site-nav" aria-label="Pages"><a href="index.html">Overview</a><a href="results.html">Results</a><a href="questions.html">Questions</a><a href="method.html">Method and caveats</a><a href="submit.html" aria-current="page">How to submit</a></nav>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch between light and dark">Light / dark</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+<h1>How to submit</h1>
+<p class="lede">Run the open harness on your own memory system, framework or model, and send the result files. Nobody runs your code; we check the files, re-judge the answers, and list them next to ours.</p>
+
+<div class="notice"><strong>Not open yet.</strong> This page describes the planned process. The file format and the checker exist and are tested on the 60 runs shown on this site; the intake and the leaderboard page are not built.</div>
+
+<div class="card">
+  <h2>The process</h2>
+  <ol class="steps">
+    <li><strong>Run the harness.</strong> Take the <a href="https://github.com/MemoryCraft-Team/OpenMemorycraft">code</a> and <a href="https://huggingface.co/datasets/daven3/memorycraft-bench">question set v1</a> (1,209 questions). Run your memory system in one or both regimes, plus the two baselines (no history and full context) with the same framework and model.</li>
+    <li><strong>Write the manifest.</strong> One small JSON file: versions of the framework, the memory system and the harness commit; the retrieval settings (results per search, similarity cut-off, any cap on injected text); the embedding model; the model the system uses to write memories, if any; the date of the run. Leave the judge empty.</li>
+    <li><strong>Check the folder yourself.</strong> <code>python3 site/validate_submission.py my-submission/</code> prints a pass, warning or fail for each check below.</li>
+    <li><strong>Send the folder.</strong> We run the same checker, re-judge every answer with the fixed judge (claude-haiku-4.5), and run the checker again on the judged rows.</li>
+    <li><strong>Listing.</strong> Cells that pass are listed as <em>self-reported, validated</em>, with the manifest and the check report public.</li>
+    <li><strong>Access.</strong> Contributors receive the access key for the <a href="questions.html">Questions</a> page, where every run's answer to every question can be read, theirs and ours.</li>
+  </ol>
+  <p class="small muted">“Validated” means the files passed the checks. It does not mean we reran the system.</p>
+</div>
+
+<div class="card">
+  <h2>What a submission contains</h2>
+  <p>One framework and one model per submission. Inside it: the two baselines, and one or more memory cells (a memory system in single-turn, in multi-turn, or both).</p>
+<pre><code>my-submission/
+  manifest.json
+  cells/
+    nohistory-single.jsonl       one row per question, 1,209 rows
+    fullcontext-single.jsonl
+    mysystem-single.jsonl
+    mysystem-multi.jsonl
+  logs/                          optional: the self-recall guard log</code></pre>
+  <p>Each row is what the harness writes: the question's id, the answer, whether an answer was produced, whether the prompt was cut, and for multi-turn the agent's trace: turns, searches, tool calls that worked, tools offered, and tokens split into uncached input, cached input and output.</p>
+</div>
+
+<div class="card">
+  <h2>The checks</h2>
+  <p class="sub">The same ones our own runs had to pass. One failed check fails the submission; warnings are listed with the entry.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Check</th><th class="wrap-cell">What must hold</th></tr></thead>
+    <tbody>
+      <tr><td>Question set</td><td class="wrap-cell">Exactly the 1,209 questions of set v1 in every cell: none missing, extra or repeated, question and gold text unchanged.</td></tr>
+      <tr><td>Unanswered rows</td><td class="wrap-cell">Rows without an answer are counted and left out of the scores, never scored as wrong. More than 2% of them fails the cell.</td></tr>
+      <tr><td>Baselines</td><td class="wrap-cell">A no-history and a full-context run from the same framework and model are included, and full context scores above no history.</td></tr>
+      <tr><td>Tool calls</td><td class="wrap-cell">Multi-turn: at least 90% of the agent's tool calls worked. Below that the run measures tool use, not memory.</td></tr>
+      <tr><td>Memory tools only</td><td class="wrap-cell">Multi-turn: the agent was offered its memory system's tools and nothing that reaches other data. Single-turn and baselines: no tools at all.</td></tr>
+      <tr><td>Tokens</td><td class="wrap-cell">Multi-turn rows carry input tokens split into cached and uncached, and output tokens.</td></tr>
+      <tr><td>Cut prompts</td><td class="wrap-cell">Every row says whether its prompt was cut. A full-context prompt at the size limit that is not flagged fails.</td></tr>
+      <tr><td>Verdicts</td><td class="wrap-cell">After our re-judge, no answered row is left without a verdict.</td></tr>
+      <tr><td>Self-recall guard</td><td class="wrap-cell">For memory servers that can lose track of what they stored (Mem0): every row shows that the server could find its own memories before and after the questions.</td></tr>
+      <tr><td>Sanity warnings</td><td class="wrap-cell">A memory cell at or below its no-history run; nearly identical answers throughout; many answers without a search; a large drop from single-turn to multi-turn on one benchmark. These are flagged for a second look, not failed.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <h2>The planned leaderboard</h2>
+  <ul>
+    <li><strong>Separate boards for single-turn and multi-turn.</strong> A system's place in one says little about the other.</li>
+    <li><strong>Cost next to accuracy</strong>: tokens per question by cache status, turns, searches, and a price box that turns tokens into dollars at prices you set.</li>
+    <li><strong>Ties shown as ties.</strong> A rank is a range such as “2–4” whenever scores are within the run-to-run noise (2.4 points today).</li>
+    <li><strong>Labels</strong>: <em>reference</em> for our own runs, <em>self-reported, validated</em> for submitted ones, with any warnings on the row.</li>
+    <li><strong>One question-set version per board.</strong> Set v1 does not pass session dates to memory systems, so questions about time score near zero for all of them. A version 2 of the protocol should pass session dates at ingest and will have its own boards.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Details</h2>
+  <p>The full format (every manifest field and row field, each check's exact rule) is in <code>docs/SUBMISSION_FORMAT.md</code>; the checker is <code>site/validate_submission.py</code>. Both will be published with the <a href="https://github.com/MemoryCraft-Team/OpenMemorycraft">code</a>.</p>
+</div>
+
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <p>MemoryCraft · built 18 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
+  </div>
+</footer>
+<div id="tip" class="tip" role="status" hidden></div>
+</body>
+</html>

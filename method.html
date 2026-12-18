@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-build="9e0465ac35" data-access="contributors">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method and caveats · MemoryCraft</title>
+<meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
+<link rel="stylesheet" href="assets/site.css?v=9e0465ac35">
+<script defer src="assets/site.js?v=9e0465ac35"></script>
+<script>
+  (function () {
+    try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  })();
+</script>
+</head>
+<body data-page="method">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="index.html">MemoryCraft</a>
+    <nav class="site-nav" aria-label="Pages"><a href="index.html">Overview</a><a href="results.html">Results</a><a href="questions.html">Questions</a><a href="method.html" aria-current="page">Method and caveats</a><a href="submit.html">How to submit</a></nav>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch between light and dark">Light / dark</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+<h1>Method and caveats</h1>
+<p class="lede">What is held fixed, how a score is computed, and where these numbers should not be trusted.</p>
+
+<ul class="toc">
+  <li><a href="#design">What is compared</a></li>
+  <li><a href="#fixed">What is held fixed</a></li>
+  <li><a href="#scores">How a score is computed</a></li>
+  <li><a href="#checks">Checks every run passed</a></li>
+  <li><a href="#limits">Known limits</a></li>
+  <li><a href="#licences">Benchmarks and licences</a></li>
+</ul>
+
+<div class="card" id="design">
+  <h2>What is compared</h2>
+  <p>One run, called a <em>cell</em>, is one memory system (or baseline) inside one agent framework with one model in one regime. There are 60 cells: five model and framework columns, each with two baselines and five memory systems in two regimes.</p>
+  <ul>
+    <li><strong>Question set v1.</strong> 1,209 questions over 308 conversation or task histories, sampled from five public benchmarks. Every cell answers exactly these questions, so any two cells can be compared question by question.</li>
+    <li><strong>Single-turn.</strong> The harness searches the memory once with the question and puts the result in the prompt. One model call, no tools.</li>
+    <li><strong>Multi-turn.</strong> The memory system is registered as the agent's tools. The agent searches as it sees fit and answers when it stops calling tools.</li>
+    <li><strong>No history.</strong> The model sees only the question. This is the floor every gain is measured from.</li>
+    <li><strong>Full context.</strong> The model gets the history itself in the prompt, cut at 60,000 characters. It is a reference point, not a ceiling: 721 of the 1,209 histories (60%) are longer than that and were cut. In the DeepSeek OpenClaw run one more prompt was cut, at 40,000 characters, on a retry after a timeout.</li>
+  </ul>
+  <div id="m-bench"></div>
+</div>
+
+<div class="card" id="fixed">
+  <h2>What is held fixed</h2>
+  <h3>Retrieval settings</h3>
+  <p>Each system is asked for the same number of results in both regimes and both frameworks.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>System</th><th class="wrap-cell">Single-turn: the harness's one search</th><th class="wrap-cell">Multi-turn: the agent's search tool</th><th class="wrap-cell">Embedding model</th></tr></thead>
+    <tbody>
+      <tr><td>Mem0</td><td class="wrap-cell">5 results, similarity 0.4 or more</td><td class="wrap-cell">5 by default, 20 at most, similarity 0.4 or more</td><td class="wrap-cell">all-MiniLM-L6-v2</td></tr>
+      <tr><td>Supermemory</td><td class="wrap-cell">5 results, similarity 0.3 or more</td><td class="wrap-cell">5 by default, 20 at most, similarity 0.3 or more</td><td class="wrap-cell">nomic-embed-text</td></tr>
+      <tr><td>MemOS</td><td class="wrap-cell">5 results</td><td class="wrap-cell">5 by default, 20 at most</td><td class="wrap-cell">nomic-embed-text</td></tr>
+      <tr><td>Hindsight</td><td class="wrap-cell">up to 1,024 tokens of stored facts</td><td class="wrap-cell">1,024 tokens by default; the agent may ask for up to 4,096</td><td class="wrap-cell">the one bundled with Hindsight</td></tr>
+      <tr><td>MemGPT</td><td class="wrap-cell">5 results from its own archival search</td><td class="wrap-cell">5 by default, 20 at most</td><td class="wrap-cell">none: keyword search with recency and importance weights</td></tr>
+    </tbody>
+  </table></div>
+  <p>These are equal settings, not an equal amount of text. Five Mem0 results are five short facts; five Supermemory results are five long passages. The <a href="results.html">results page</a> shows how much text each search returned and what it cost.</p>
+  <p>Each system keeps its own embedding model and, where it has one, its own model for writing memories (Mem0 and Hindsight both use deepseek-chat for that, whichever model answers the questions). Differences between systems therefore include these choices; this is a comparison of systems as shipped.</p>
+
+  <h3>Tools the agent may call</h3>
+  <p>In multi-turn the agent can call its memory system's tools and nothing else, apart from one tool the framework always includes and that reaches no data. In single-turn and in both baselines it has no tools. Before this lockdown, agents used shell, file and web tools to go looking for the answer, which raised the no-history floor and blurred every gain.</p>
+  <div id="m-tools"></div>
+
+  <h3>Judge</h3>
+  <p>Every answer of every cell is scored by the same judge model, claude-haiku-4.5, which is never the model that answers. It sees the question, the gold answer and the model's answer, and returns correct or wrong with a one-line reason. It counts an answer correct when it contains the gold answer. A second pass judges any row the first pass left without a verdict.</p>
+</div>
+
+<div class="card" id="scores">
+  <h2>How a score is computed</h2>
+  <ul>
+    <li><strong>Answered rows only.</strong> If a run produced no answer for a question (a timeout or provider error that survived the retries), that row is reported and left out. It is not scored as wrong. 22 of 72,540 rows are like this.</li>
+    <li><strong>Judge accuracy.</strong> The share of answered questions the judge marked correct. The default view weights every question equally; “the five benchmarks, equally” averages the five benchmark scores instead, which matters because AMA-Bench alone is 480 of the 1,209 questions.</li>
+    <li><strong>Token F1.</strong> Word overlap between the answer and the gold answer. It falls as answers get longer, and multi-turn answers are longer, so F1 and the judge can disagree about a regime. Both are shown.</li>
+    <li><strong>Gain over no history.</strong> The mean difference, question by question, against the no-history run of the same model and framework.</li>
+    <li><strong>Intervals.</strong> A cell's 95% interval comes from its 1,209 questions (Wilson interval). The interval of a difference between two cells is a paired bootstrap over questions.</li>
+    <li><strong>Ties.</strong> Rerunning the same condition moves its score by about 1.2 points (standard deviation, measured on 197 questions). Two scores that differ by 2.4 points or less are shown as a tie.</li>
+    <li><strong>Turns, searches, tool-call success.</strong> Read from each multi-turn answer's own session log: model calls, calls to a memory search tool, and the share of all tool calls that worked.</li>
+    <li><strong>Tokens and cost.</strong> Input tokens are counted separately as cached and uncached, plus output tokens, per question. Multi-turn counts are in every row. Single-turn counts were read from saved session logs and exist for DeepSeek V4 Flash on OpenClaw only. Dollar figures are these tokens times the prices you set; nothing is priced in advance.</li>
+  </ul>
+</div>
+
+<div class="card" id="checks">
+  <h2>Checks every run passed</h2>
+  <p class="sub">A failed check means a bug in the setup, not a finding. The same checks are applied to <a href="submit.html">submitted results</a>.</p>
+  <div id="m-checks"></div>
+</div>
+
+<div class="card" id="limits">
+  <h2>Known limits</h2>
+
+  <h3>Session dates never reached the memory systems</h3>
+  <p>LoCoMo and LongMemEval put a date on every session. Full context shows that date to the model. Our ingestion gave each memory system only the turns, so no system knows when anything happened, and a system that resolves “last week” does so against the day we ran the ingest.</p>
+  <p>This hits the 67 questions about time (34 in LoCoMo, 33 in LongMemEval). On LoCoMo's, the five systems score 2.9–8.8% against 55.9% for full context. It is a fault of this protocol, not of the systems. The results page has a switch to leave these questions out, and the next protocol version should pass session dates at ingest.</p>
+  <div id="m-time"></div>
+
+  <h3>The Mem0 server fault and the guard</h3>
+  <p>A Mem0 server process can stop finding memories it has itself stored, while the files on disk stay intact. Scores then drop in a way that looks like a weak system. We found this late. The guard now checks, before and after every history, that the server can find what it just stored, and restarts it if not. Mem0 cells were rerun with the guard where it mattered most; the rest are marked.</p>
+  <div id="m-mem0"></div>
+  <p class="small muted">The other four systems were tested for the same fault and did not show it.</p>
+
+  <h3>Two OpenClaw versions</h3>
+  <p>The DeepSeek baselines and every Mem0 cell on OpenClaw ran on OpenClaw 2026.5.28 (host A); every other OpenClaw cell ran on 2026.7.1-2 (hosts B and C). All Hermes cells ran on one build on host B. A direct check reran both DeepSeek baselines on the newer version and found no effect on accuracy:</p>
+  <ul>
+    <li>No history: 7.7 → 8.4 (+0.7, 95% interval -0.1 to +1.6, 1,209 questions).</li>
+    <li>Full context: 44.2 → 44.6 (+0.4, 95% interval -1.7 to +2.6, 1,209 questions).</li>
+  </ul>
+  <p>The check covers the baselines, not the multi-turn tool loop. The share of input tokens served from cache differs between hosts, so dollar costs are comparable within a host more safely than across hosts.</p>
+
+  <h3>22 rows without an answer</h3>
+  <p>Out of 72,540. They are left out of the scores of these cells: DeepSeek V4 Flash, Hermes, Full context single-turn: 3; DeepSeek V4 Flash, Hermes, Supermemory single-turn: 4; DeepSeek V4 Flash, Hermes, MemOS single-turn: 2; DeepSeek V4 Flash, Hermes, Supermemory multi-turn: 1; DeepSeek V4 Flash, Hermes, MemOS multi-turn: 1; DeepSeek V4 Flash, Hermes, MemGPT multi-turn: 1; Qwen3.8-27B, OpenClaw, MemGPT multi-turn: 1; Gemma-4-26B, OpenClaw, Full context single-turn: 9.</p>
+
+  <h3>The judge is lenient towards long answers</h3>
+  <p>The judge accepts an answer that contains the gold answer, even inside a long, hedged reply. Token F1 does the opposite and punishes length. Where the two disagree, as they often do between single-turn and multi-turn, neither is simply right. Empty and malformed answers are kept and judged, not removed.</p>
+
+  <h3>Most cells ran once</h3>
+  <p>The run-to-run spread was measured on two systems, in both regimes, on 197 questions. Every other number here is one run. Small differences, and all differences inside one small benchmark, should be read as ties.</p>
+
+  <h3>Smaller points</h3>
+  <ul>
+    <li>The three extra models ran on OpenClaw only, so the framework comparison rests on DeepSeek V4 Flash.</li>
+    <li>In the OpenClaw Supermemory tool the 20-result limit was not active. No search in these runs asked for more than 20 results, so it changed nothing.</li>
+    <li>Hindsight's cost of building its store was metered for 176 of 308 histories; the rest were ingested before metering began.</li>
+    <li>“Did the evidence come back” is exact for the three systems that store text word for word and a rough word-overlap test for Mem0 and Hindsight. It is not available for the guarded Mem0 multi-turn reruns.</li>
+    <li>Question set v1 is a sample of each benchmark, not the whole benchmark. Scores here are not comparable with scores published on the full benchmarks.</li>
+  </ul>
+</div>
+
+<div class="card" id="licences">
+  <h2>Benchmarks and licences</h2>
+  <p class="sub">The questions, gold answers and histories belong to the benchmarks' authors. We subsampled and reformatted them. This site is non-commercial and shows benchmark text only where the declared licence clearly allows it; elsewhere it shows dataset ids, verdicts and scores. Benchmark text appears only on the Questions page, which is open to contributors and not to the public; the public pages carry scores only.</p>
+  <div id="m-licences"></div>
+  <p class="small muted">Licences as declared in each benchmark's repository in December 2026. Our own code is MIT-licensed. If you are an author and want something changed or removed, open an issue on the <a href="https://github.com/MemoryCraft-Team/OpenMemorycraft">code repository</a>.</p>
+</div>
+
+<script defer src="assets/method.js?v=9e0465ac35"></script>
+
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <p>MemoryCraft · built 18 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
+  </div>
+</footer>
+<div id="tip" class="tip" role="status" hidden></div>
+</body>
+</html>

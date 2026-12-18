@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-build="9e0465ac35" data-access="contributors">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · MemoryCraft</title>
+<meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
+<link rel="stylesheet" href="assets/site.css?v=9e0465ac35">
+<script defer src="assets/site.js?v=9e0465ac35"></script>
+<script>
+  (function () {
+    try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  })();
+</script>
+</head>
+<body data-page="index">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="index.html">MemoryCraft</a>
+    <nav class="site-nav" aria-label="Pages"><a href="index.html" aria-current="page">Overview</a><a href="results.html">Results</a><a href="questions.html">Questions</a><a href="method.html">Method and caveats</a><a href="submit.html">How to submit</a></nav>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch between light and dark">Light / dark</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+<h1>How well do agent memory systems work, and what do they cost?</h1>
+<p class="lede">MemoryCraft runs five memory systems inside two agent frameworks with four language models, always on the same 1,209 questions, and records every answer, every memory search and every token. This site shows every score; contributors can also read every single answer.</p>
+
+<div class="linkrow">
+  <a class="btn primary" href="results.html">Explore the results</a>
+  <a class="btn" href="questions.html">Single questions (contributors)</a>
+  <a class="btn" href="method.html">Method and caveats</a>
+  <a class="btn" href="https://github.com/MemoryCraft-Team/OpenMemorycraft">Code</a>
+  <a class="btn" href="https://huggingface.co/datasets/daven3/memorycraft-bench">Dataset</a>
+  <span class="muted">Paper: under review, link to come</span>
+</div>
+
+<div class="tiles" aria-label="What was run">
+  <div class="tile"><div class="v">5</div><div class="l">memory systems, plus two baselines</div></div>
+  <div class="tile"><div class="v">2</div><div class="l">agent frameworks</div></div>
+  <div class="tile"><div class="v">4</div><div class="l">language models</div></div>
+  <div class="tile"><div class="v">5</div><div class="l">benchmarks</div></div>
+  <div class="tile"><div class="v">1,209</div><div class="l">questions, the same in every run</div></div>
+  <div class="tile"><div class="v">72,518</div><div class="l">judged answers in 60 runs</div></div>
+</div>
+
+<h2 style="margin-top:36px">Two ways to use a memory system</h2>
+<p class="muted">The study's main comparison. The model, the questions, the retrieval settings and the judge stay the same; only who does the searching changes.</p>
+<div class="cols-2 regimes">
+  <div class="card">
+    <h3>Single-turn: the harness searches once</h3>
+    <p>The test harness searches the memory one time, using the question as the query, and pastes what comes back into the prompt. The model answers in one call and has no tools.</p>
+    <div class="flow" aria-hidden="true"><span>question</span><b>→</b><span>one search by the harness</span><b>→</b><span>memories in the prompt</span><b>→</b><span>answer</span></div>
+  </div>
+  <div class="card">
+    <h3>Multi-turn: the agent searches itself</h3>
+    <p>The memory system is given to the agent as tools. The agent decides what to search for, how many times, and when to stop. It can call nothing but its memory tools.</p>
+    <div class="flow" aria-hidden="true"><span>question</span><b>→</b><span>agent</span><b>⇄</b><span>memory tools, as often as it likes</span><b>→</b><span>answer</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Letting the agent search changes who does well</h2>
+  <p class="sub">Share of questions answered correctly, as scored by an LLM judge. DeepSeek V4 Flash on OpenClaw, 1,209 questions. Gaps of 2.4 points or less are within run-to-run noise and marked as ties.</p>
+  <div class="legend" id="ov-legend"></div>
+  <div class="chart" id="ov-dumbbell"></div>
+  <div id="ov-dumbbell-table"></div>
+</div>
+
+<div class="card">
+  <h2>The same comparison under every model and framework</h2>
+  <p class="sub">Multi-turn minus single-turn accuracy, in points, on the same questions. Blue: the system does better when the agent searches. Red: worse. Grey: no real difference. Small print: 95% interval.</p>
+  <div id="ov-diff"></div>
+</div>
+
+<div class="card">
+  <h2>What the results say</h2>
+  <ul class="findings">
+    <li><strong>Memory helps everywhere.</strong> All 50 memory runs beat the same model answering with no history, by +13.5 points or more. With DeepSeek the gain is +13.5 to +30.9 points single-turn and +16.5 to +30.0 multi-turn, in both frameworks.</li>
+    <li><strong>Who searches matters most for MemGPT.</strong> MemGPT gains +11.0 points when the agent does the searching, and between +7.7 and +20.4 in all five model and framework columns. The other four systems move by at most 3.8 points with DeepSeek on OpenClaw.</li>
+    <li><strong>The two frameworks agree when the harness searches and drift apart when the agent does.</strong> Single-turn scores under OpenClaw and Hermes differ by at most 0.8 points. Multi-turn scores differ by up to 4.3 (MemOS).</li>
+    <li><strong>Reading the whole history is strong but not a ceiling.</strong> Full context (the history, cut at 60,000 characters) leads on 3 of 5 benchmarks. On MemoryAgentBench it scores 13.5%, below every memory system (19.4–30.4%).</li>
+    <li><strong>The most accurate system is not the cheapest.</strong> In multi-turn, Hindsight reads about 9 times as many input tokens per question as Mem0. Hindsight costs 5.2 times more per question under OpenClaw than under Hermes at about the same accuracy, because its OpenClaw tool returns far more text per search (37,977 against 4,667 characters).</li>
+    <li><strong>Read the limits before quoting a number.</strong> No memory system was given session dates, so questions about time score near zero for all five (2.9–8.8% on LoCoMo, against 55.9% for full context). The <a href="method.html#limits">known limits</a> are listed in full.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>What was run</h2>
+  <div id="ov-what"></div>
+  <p class="small muted">Every run is one <em>cell</em>: one memory system or baseline, one framework, one model, one regime. All 60 cells answer the same 1,209 questions.</p>
+</div>
+
+<script defer src="assets/overview.js?v=9e0465ac35"></script>
+
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <p>MemoryCraft · built 18 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
+  </div>
+</footer>
+<div id="tip" class="tip" role="status" hidden></div>
+</body>
+</html>
