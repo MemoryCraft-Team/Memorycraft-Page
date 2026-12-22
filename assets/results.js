@@ -256,11 +256,14 @@ MC.onReady(async () => {
         ...Object.entries(o.bench).map(([b, x]) => [d.bench[b].name, int(x.n), f1(x.nohistory) + "%", f1(x.fullcontext) + "%", f1(x.oracle) + "%"])]));
     $("ret-title").textContent = `Did the right evidence come back? · ${colLabel()}`;
     const get = (regime, s) => d.retrieval.find((x) => x.col === st.col && x.regime === regime && x.system === s);
-    MC.clear($("retrieval")).append(MC.table(
+    const ret = MC.clear($("retrieval"));
+    ret.append(MC.table(
       ["", "Evidence retrieved, single-turn", "Wrong answers with no evidence, single-turn", "Evidence retrieved, multi-turn", "Wrong answers with no evidence, multi-turn"],
       d.systems.map((s) => { const a = get("single", s.id), b = get("multi", s.id); const p = (x, k) => (x ? f1(x[k]) + "%" : "not available");
-        return [s.name + (s.id === "mem0" || s.id === "hindsight" ? " (rough test)" : ""), p(a, "retrieved"), p(a, "wrong_missed"), p(b, "retrieved"), p(b, "wrong_missed")]; })),
-      el("p", { class: "small muted", text: "“Not available”: the retrieved items of the guarded Mem0 reruns were not extracted, and the earlier runs they replace are not shown on this site." }));
+        return [s.name + (s.id === "mem0" || s.id === "hindsight" ? " (rough test)" : ""), p(a, "retrieved"), p(a, "wrong_missed"), p(b, "retrieved"), p(b, "wrong_missed")]; })));
+    // the build leaves a column out when its saved retrieval is from a run that a guarded Mem0 rerun replaced
+    if (d.systems.some((s) => !get("single", s.id) || !get("multi", s.id)))
+      ret.append(el("p", { class: "small muted", text: "“Not available”: the retrieved items of the guarded Mem0 reruns were not extracted, and the earlier runs they replace are not shown on this site." }));
   }
 
   // ---------------------------------------------------------------- every cell
