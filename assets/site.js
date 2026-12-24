@@ -114,6 +114,12 @@ const MC = (() => {
     if (key === "gain" && cell.system === "nohistory") return null;
     if (b) return benchObj(cell, b, st.noTime)[key];
     if (st.avg === "macro") {
+      // all questions: the benchmark means as the paper prints them (attached by the build)
+      if (!st.noTime) {
+        if (key === "judge" && cell.all.macro != null) return cell.all.macro;
+        if (key === "f1" && cell.all.macro_f1 != null) return cell.all.macro_f1;
+        if (key === "gain" && cell.all.macro_gain) return cell.all.macro_gain.diff;
+      }
       const vs = d.benchmarks.map((x) => benchObj(cell, x.id, st.noTime)[key]);
       return vs.some((v) => v == null) ? null : round1(mean(vs));
     }
@@ -129,6 +135,8 @@ const MC = (() => {
   }
   /* two scores are a tie when they differ by the threshold or less, on the rounded numbers the page shows */
   const isTie = (a, b, thr) => a != null && b != null && round1(Math.abs(a - b)) <= thr;
+  /* paint a heat cell as "no real difference": the neutral midpoint of the diverging scale */
+  function neutral(td) { const c = div(0), hc = td.firstChild; hc.style.background = c; hc.style.color = textOn(c); return td; }
   const usd = (tok, p) => (tok ? (tok.miss * p.miss + tok.hit * p.hit + tok.out * p.out) / 1e6 : null);
 
   // ---------------------------------------------------------------- chart helpers
@@ -183,7 +191,7 @@ const MC = (() => {
     }
     opts.rows.forEach((r, i) => {
       const mid = top + rowH * i + rowH / 2, cy = narrow ? mid + 9 : mid;
-      const d = r.a != null && r.b != null ? r.b - r.a : null;
+      const d = r.diff != null ? r.diff : r.a != null && r.b != null ? r.b - r.a : null;   // r.diff: a paired difference, which can differ from b - a by rounding
       const g = svg("g", { class: "row", tabindex: 0, role: "img",
         "aria-label": `${r.label}: ${opts.names[0]} ${f1(r.a)}, ${opts.names[1]} ${f1(r.b)}${d == null ? "" : ", difference " + signed(d)}` });
       g.append(svg("rect", { class: "row-hit", x: 0, y: mid - rowH / 2 + 1, width: w, height: rowH - 2, rx: 4 }));
@@ -387,5 +395,5 @@ const MC = (() => {
   }
 
   return { el, svg, clear, f1, signed, int, compact, mean, round1, isDark, seq, div, textOn, cssVar, showTip, hideTip, bindTip, load, dataUrl,
-    benchObj, value, rankRanges, isTie, usd, dumbbell, stackBars, strip, scatter, heatCell, scaleLegend, table, tableView, onReady, onRedraw, fireRedraw, fail };
+    benchObj, value, rankRanges, isTie, neutral, usd, dumbbell, stackBars, strip, scatter, heatCell, scaleLegend, table, tableView, onReady, onRedraw, fireRedraw, fail };
 })();

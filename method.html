@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="1c0c87727d" data-access="contributors">
+<html lang="en" data-build="45d1944105" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Method and caveats · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=1c0c87727d">
-<script defer src="assets/site.js?v=1c0c87727d"></script>
+<link rel="stylesheet" href="assets/site.css?v=45d1944105">
+<script defer src="assets/site.js?v=45d1944105"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -77,11 +77,11 @@
   <h2>How a score is computed</h2>
   <ul>
     <li><strong>Answered rows only.</strong> If a run produced no answer for a question (a timeout or provider error that survived the retries), that row is reported and left out. It is not scored as wrong. 22 of 72,540 rows are like this.</li>
-    <li><strong>Judge accuracy.</strong> The share of answered questions the judge marked correct. The default view weights every question equally; “the five benchmarks, equally” averages the five benchmark scores instead, which matters because AMA-Bench alone is 480 of the 1,209 questions.</li>
+    <li><strong>Judge accuracy.</strong> The share of answered questions the judge marked correct. The default view, and the paper's headline, is the mean of the five benchmark scores, so that each benchmark counts the same. “All 1,209 questions” weights every question equally instead; AMA-Bench alone is 480 of the 1,209 questions and dominates that average.</li>
     <li><strong>Token F1.</strong> Word overlap between the answer and the gold answer. It falls as answers get longer, and multi-turn answers are longer, so F1 and the judge can disagree about a regime. Both are shown.</li>
     <li><strong>Gain over no history.</strong> The mean difference, question by question, against the no-history run of the same model and framework.</li>
-    <li><strong>Intervals.</strong> A cell's 95% interval comes from its 1,209 questions (Wilson interval). The interval of a difference between two cells is a paired bootstrap over questions.</li>
-    <li><strong>Ties.</strong> Rerunning the same condition moves its score by about 1.2 points (standard deviation, measured on 197 questions). Two scores that differ by 2.4 points or less are shown as a tie.</li>
+    <li><strong>Intervals.</strong> In the default view the 95% interval of a difference between two cells is the paper's: a paired bootstrap that resamples whole histories within each benchmark (4,000 resamples) and averages the five benchmark differences. In the all-questions view a cell's interval comes from its 1,209 questions (Wilson interval) and the interval of a difference is a paired bootstrap over questions.</li>
+    <li><strong>Ties.</strong> In the default view a difference is a tie when its 95% interval includes 0. Rerunning the same condition moves its score by about 1.2 points (standard deviation, measured on 197 questions); in the all-questions view two scores that differ by 2.4 points or less are shown as a tie.</li>
     <li><strong>Turns, searches, tool-call success.</strong> Read from each multi-turn answer's own session log: model calls, calls to a memory search tool, and the share of all tool calls that worked.</li>
     <li><strong>Tokens and cost.</strong> Input tokens are counted separately as cached and uncached, plus output tokens, per question. Multi-turn counts are in every row. Single-turn counts were read from saved session logs and exist for DeepSeek V4 Flash on OpenClaw only. Dollar figures are these tokens times the prices you set; nothing is priced in advance.</li>
   </ul>
@@ -140,12 +140,12 @@
   <p class="small muted">Licences as declared in each benchmark's repository in December 2026. Our own code is MIT-licensed. If you are an author and want something changed or removed, open an issue on the <a href="https://github.com/MemoryCraft-Team/OpenMemorycraft">code repository</a>.</p>
 </div>
 
-<script defer src="assets/method.js?v=1c0c87727d"></script>
+<script defer src="assets/method.js?v=45d1944105"></script>
 
 </main>
 <footer class="site-foot">
   <div class="wrap">
-    <p>MemoryCraft · built 21 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>MemoryCraft · built 24 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
     <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
   </div>
 </footer>

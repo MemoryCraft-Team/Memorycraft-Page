@@ -4,35 +4,37 @@ MC.onReady(async () => {
   const { el, f1, signed } = MC;
   let d;
   try { d = await MC.load(); } catch (e) { MC.fail(document.getElementById("ov-dumbbell"), e); return; }
-  const st = { metric: "judge", noTime: false, avg: "micro" };
+  const st = { metric: "judge", noTime: false, avg: "macro" };
   const tie = d.meta.tie_points;
 
   function draw() {
     const col = "ds_oc";
     const diffs = Object.fromEntries(d.regime_diffs.filter((x) => x.col === col).map((x) => [x.system, x]));
     const rows = d.systems.map((s) => {
-      const a = d.cell(col, "single", s.id), b = d.cell(col, "multi", s.id), x = diffs[s.id];
-      return { label: s.name, a: a.all.judge, b: b.all.judge, tag: MC.isTie(a.all.judge, b.all.judge, tie),
-        tip: [["single-turn", f1(a.all.judge) + "%"], ["multi-turn", f1(b.all.judge) + "%"], ["difference", signed(x.diff)],
+      const a = d.cell(col, "single", s.id), b = d.cell(col, "multi", s.id), x = diffs[s.id].u;
+      return { label: s.name, a: a.all.macro, b: b.all.macro, diff: x.diff, tag: x.tie,
+        tip: [["single-turn", f1(a.all.macro) + "%"], ["multi-turn", f1(b.all.macro) + "%"], ["difference", signed(x.diff)],
           ["95% interval", `${signed(x.lo)} to ${signed(x.hi)}`], ["searches per question", f1(b.searches)], ["turns per question", f1(b.turns)]] };
     });
-    const nh = d.cell(col, "single", "nohistory").all.judge, fc = d.cell(col, "single", "fullcontext").all.judge;
+    const nh = d.cell(col, "single", "nohistory").all.macro, fc = d.cell(col, "single", "fullcontext").all.macro;
     MC.dumbbell(document.getElementById("ov-dumbbell"), { rows, refs: [{ value: nh, label: "No history" }, { value: fc, label: "Full context" }],
       domain: [0, Math.ceil((fc + 4) / 10) * 10], names: ["single-turn", "multi-turn"],
       aria: "Judge accuracy of five memory systems, single-turn against multi-turn" });
 
     const host = MC.clear(document.getElementById("ov-diff"));
-    const max = Math.max(...d.regime_diffs.map((x) => Math.abs(x.diff)));
+    const max = Math.max(...d.regime_diffs.map((x) => Math.abs(x.u.diff)));
     const t = el("table", { class: "heat" });
     t.append(el("thead", {}, el("tr", {}, el("th", { text: "Memory system" }), d.columns.map((c) => el("th", { class: "wrap-cell", style: "text-align:center" }, c.backbone, el("br"), el("span", { class: "muted", text: c.framework }))))));
     const tb = el("tbody", {});
     for (const s of d.systems) {
       const tr = el("tr", {}, el("td", { text: s.name }));
       for (const c of d.columns) {
-        const x = d.regime_diffs.find((r) => r.col === c.id && r.system === s.id);
+        const x = d.regime_diffs.find((r) => r.col === c.id && r.system === s.id).u;
+        const a = d.cell(c.id, "single", s.id).all.macro, b = d.cell(c.id, "multi", s.id).all.macro;
         const td = MC.heatCell(x.diff, -max, max, `${signed(x.lo)} to ${signed(x.hi)}`, true);
+        if (x.tie) MC.neutral(td);
         td.firstChild.setAttribute("tabindex", 0);
-        MC.bindTip(td.firstChild, () => [`${s.name} · ${c.label}`, [["single-turn", f1(x.a) + "%"], ["multi-turn", f1(x.b) + "%"], ["difference", signed(x.diff)], ["95% interval", `${signed(x.lo)} to ${signed(x.hi)}`]]]);
+        MC.bindTip(td.firstChild, () => [`${s.name} · ${c.label}`, [["single-turn", f1(a) + "%"], ["multi-turn", f1(b) + "%"], ["difference", signed(x.diff) + (x.tie ? " (tie)" : "")], ["95% interval", `${signed(x.lo)} to ${signed(x.hi)}`]]]);
         tr.append(td);
       }
       tb.append(tr);
@@ -50,8 +52,8 @@ MC.onReady(async () => {
   const diffs = Object.fromEntries(d.regime_diffs.filter((x) => x.col === "ds_oc").map((x) => [x.system, x]));
   document.getElementById("ov-dumbbell-table").append(MC.tableView(MC.table(
     ["", "Single-turn", "Multi-turn", "Difference", "95% interval"],
-    [...d.baselines.map((b) => [b.name, f1(d.cell("ds_oc", "single", b.id).all.judge), "–", "–", "–"]),
-      ...d.systems.map((s) => { const x = diffs[s.id]; return [s.name, f1(x.a), f1(x.b), signed(x.diff) + (MC.isTie(x.a, x.b, tie) ? " (tie)" : ""), `${signed(x.lo)} to ${signed(x.hi)}`]; })])));
+    [...d.baselines.map((b) => [b.name, f1(d.cell("ds_oc", "single", b.id).all.macro), "–", "–", "–"]),
+      ...d.systems.map((s) => { const x = diffs[s.id].u; return [s.name, f1(d.cell("ds_oc", "single", s.id).all.macro), f1(d.cell("ds_oc", "multi", s.id).all.macro), signed(x.diff) + (x.tie ? " (tie)" : ""), `${signed(x.lo)} to ${signed(x.hi)}`]; })])));
   document.getElementById("ov-what").append(MC.table(["", ""], [
     ["Memory systems", d.systems.map((s) => s.name).join(", ")],
     ["Baselines", "No history (the model sees only the question) and full context (the whole history in the prompt, cut at 60,000 characters)"],

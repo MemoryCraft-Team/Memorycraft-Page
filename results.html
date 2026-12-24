@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="1c0c87727d" data-access="contributors">
+<html lang="en" data-build="45d1944105" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Results · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=1c0c87727d">
-<script defer src="assets/site.js?v=1c0c87727d"></script>
+<link rel="stylesheet" href="assets/site.css?v=45d1944105">
+<script defer src="assets/site.js?v=45d1944105"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -61,7 +61,7 @@
 
 <div class="card">
   <h2 id="cost-title">Cost per question</h2>
-  <p class="sub">Tokens the agent used per question, split by cache status because cached input is billed at a fraction of the price. Set your own prices in the filter row; the default is one model's list price. Building the memory store is a separate, one-off cost (below).</p>
+  <p class="sub">Tokens the agent used per question, split by cache status because cached input is billed at a fraction of the price. Set your own prices in the filter row; the default is what these runs were billed for DeepSeek V4 Flash on OpenRouter in December 2026 (the paper's billed prices). Building the memory store is a separate, one-off cost (below).</p>
   <div class="legend" id="cost-legend"></div>
   <h3>Multi-turn</h3>
   <div class="chart" id="cost-multi"></div>
@@ -79,13 +79,13 @@
   <p class="sub">Two systems, both regimes, each run three times on the same 197 questions (DeepSeek V4 Flash, OpenClaw). Dots are single runs, the tick is their mean, the band is one standard deviation either side.</p>
   <div class="legend" id="noise-legend"></div>
   <div class="chart" id="noise"></div>
-  <p>Pooled over the four conditions, one run's judge accuracy varies by about <strong>1.2 points</strong> (standard deviation) on 197 questions. This site treats two scores that differ by <strong>2.4 points or less</strong> as a tie. On the full 1,209 questions the spread should be smaller, so this is on the cautious side. It was measured for two of the five systems only.</p>
+  <p>Pooled over the four conditions, one run's judge accuracy varies by about <strong>1.2 points</strong> (standard deviation) on 197 questions. In the default view (mean of the five benchmarks) this site calls a difference a tie when its 95% interval includes 0, as the paper does. In the all-questions view, where no such interval exists for every pair, two scores that differ by <strong>2.4 points or less</strong> are shown as a tie. The spread was measured for two of the five systems only.</p>
 </div>
 
 <div class="card">
   <h2>Three more reference points</h2>
   <h3>One shared search tool for all five systems</h3>
-  <p class="small muted">Multi-turn, DeepSeek V4 Flash, OpenClaw. Each system normally brings its own tools; here all five sit behind one identical search tool, so differences come from the memory and not from the tool's design.</p>
+  <p class="small muted">Multi-turn, DeepSeek V4 Flash, OpenClaw. Each system normally brings its own tools; here all five sit behind one identical search tool, so differences come from the memory and not from the tool's design. In the default view the difference is the shared tool minus the system's own tools, with its 95% interval.</p>
   <div id="matched"></div>
   <h3>How good could retrieval be?</h3>
   <p class="small muted">The model is handed the gold evidence directly, on the 2,650 questions of the three benchmarks that label evidence (a larger question set than the 1,209). DeepSeek V4 Flash, OpenClaw.</p>
@@ -101,12 +101,12 @@
   <div id="all"></div>
 </div>
 
-<script defer src="assets/results.js?v=1c0c87727d"></script>
+<script defer src="assets/results.js?v=45d1944105"></script>
 
 </main>
 <footer class="site-foot">
   <div class="wrap">
-    <p>MemoryCraft · built 21 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>MemoryCraft · built 24 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
     <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
   </div>
 </footer>

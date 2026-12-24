@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="1c0c87727d" data-access="contributors">
+<html lang="en" data-build="45d1944105" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overview · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=1c0c87727d">
-<script defer src="assets/site.js?v=1c0c87727d"></script>
+<link rel="stylesheet" href="assets/site.css?v=45d1944105">
+<script defer src="assets/site.js?v=45d1944105"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -61,7 +61,7 @@
 
 <div class="card">
   <h2>Letting the agent search changes who does well</h2>
-  <p class="sub">Share of questions answered correctly, as scored by an LLM judge. DeepSeek V4 Flash on OpenClaw, 1,209 questions. Gaps of 2.4 points or less are within run-to-run noise and marked as ties.</p>
+  <p class="sub">Judge accuracy: the share of questions an LLM judge marked correct, averaged over the five benchmarks so that each counts the same (the paper's headline number). DeepSeek V4 Flash on OpenClaw, 1,209 questions. A difference whose 95% interval includes 0 is marked as a tie.</p>
   <div class="legend" id="ov-legend"></div>
   <div class="chart" id="ov-dumbbell"></div>
   <div id="ov-dumbbell-table"></div>
@@ -69,16 +69,16 @@
 
 <div class="card">
   <h2>The same comparison under every model and framework</h2>
-  <p class="sub">Multi-turn minus single-turn accuracy, in points, on the same questions. Blue: the system does better when the agent searches. Red: worse. Grey: no real difference. Small print: 95% interval.</p>
+  <p class="sub">Multi-turn minus single-turn judge accuracy, in points, on the same questions (mean of the five benchmarks). Blue: the system does better when the agent searches. Red: worse. Grey: the 95% interval includes 0, so no real difference. Small print: the interval.</p>
   <div id="ov-diff"></div>
 </div>
 
 <div class="card">
   <h2>What the results say</h2>
   <ul class="findings">
-    <li><strong>Memory helps everywhere.</strong> All 50 memory runs beat the same model answering with no history, by +13.5 points or more. With DeepSeek the gain is +13.5 to +30.9 points single-turn and +16.5 to +30.0 multi-turn, in both frameworks.</li>
-    <li><strong>Who searches matters most for MemGPT.</strong> MemGPT gains +11.0 points when the agent does the searching, and between +7.7 and +20.4 in all five model and framework columns. The other four systems move by at most 3.8 points with DeepSeek on OpenClaw.</li>
-    <li><strong>The two frameworks agree when the harness searches and drift apart when the agent does.</strong> Single-turn scores under OpenClaw and Hermes differ by at most 0.8 points. Multi-turn scores differ by up to 4.3 (MemOS).</li>
+    <li><strong>Memory helps everywhere.</strong> All 50 memory runs beat the same model answering with no history, by 19.1 to 49.9 points.</li>
+    <li><strong>Letting the agent search lifts the weakest systems and closes the gaps.</strong> With DeepSeek on OpenClaw, MemGPT gains 12.5 points and Mem0 gains 5.9 points when the agent does the searching; in all five model and framework columns the gain is real (MemGPT by +8.9 to +22.5 and Mem0 by +5.3 to +12.8). Supermemory loses 3.7; MemOS and Hindsight do not move beyond the interval. The gap between the best and the worst of the five systems shrinks from 18.3 to 7.1 points. Over all columns, 18 of the 25 regime effects differ from 0.</li>
+    <li><strong>The two frameworks agree when the harness searches and drift apart when the agent does.</strong> Single-turn, no system differs between OpenClaw and Hermes beyond its interval (Hermes minus OpenClaw: -1.6 to +0.3 points). Multi-turn, 3 of the five do: Supermemory +3.7, MemOS -2.8 and MemGPT -4.5.</li>
     <li><strong>Reading the whole history is strong but not a ceiling.</strong> Full context (the history, cut at 60,000 characters) leads on 3 of 5 benchmarks. On MemoryAgentBench it scores 13.5%, below every memory system (19.4–30.4%).</li>
     <li><strong>The most accurate system is not the cheapest.</strong> In multi-turn, Hindsight reads about 9 times as many input tokens per question as Mem0. Hindsight costs 5.2 times more per question under OpenClaw than under Hermes at about the same accuracy, because its OpenClaw tool returns far more text per search (37,977 against 4,667 characters).</li>
     <li><strong>Read the limits before quoting a number.</strong> No memory system was given session dates, so questions about time score near zero for all five (2.9–8.8% on LoCoMo, against 55.9% for full context). The <a href="method.html#limits">known limits</a> are listed in full.</li>
@@ -91,12 +91,12 @@
   <p class="small muted">Every run is one <em>cell</em>: one memory system or baseline, one framework, one model, one regime. All 60 cells answer the same 1,209 questions.</p>
 </div>
 
-<script defer src="assets/overview.js?v=1c0c87727d"></script>
+<script defer src="assets/overview.js?v=45d1944105"></script>
 
 </main>
 <footer class="site-foot">
   <div class="wrap">
-    <p>MemoryCraft · built 21 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
+    <p>MemoryCraft · built 24 December 2026 from the released per-question results · question set v1 (1,209 questions) · judge claude-haiku-4.5.</p>
     <p>Code: MIT. Benchmark questions and answers belong to their authors and keep their own licences; see <a href="method.html#licences">Method and caveats</a>. This site is non-commercial.</p>
   </div>
 </footer>

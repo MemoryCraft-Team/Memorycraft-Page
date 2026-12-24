@@ -7,7 +7,7 @@ MC.onReady(async () => {
   try { d = await MC.load(); } catch (e) { MC.fail($("grid"), e); return; }
 
   const METRIC = { judge: "Judge accuracy (%)", gain: "Gain over no history (points)", f1: "Token F1 (%)" };
-  const st = { col: "ds_oc", metric: "judge", noTime: false, avg: "micro", price: { ...d.meta.price } };
+  const st = { col: "ds_oc", metric: "judge", noTime: false, avg: "macro", price: { ...d.meta.price } };
   const tie = d.meta.tie_points;
   const conds = [...d.baselines, ...d.systems];
   const REG = { single: "single-turn", multi: "multi-turn" };
@@ -18,17 +18,21 @@ MC.onReady(async () => {
     if (d.col[p.get("col")]) st.col = p.get("col");
     if (METRIC[p.get("metric")]) st.metric = p.get("metric");
     st.noTime = p.get("time") === "out";
-    st.avg = p.get("avg") === "macro" ? "macro" : "micro";
+    st.avg = p.get("avg") === "micro" ? "micro" : "macro";
   }
   function writeHash() {
     const p = new URLSearchParams({ col: st.col, metric: st.metric });
     if (st.noTime) p.set("time", "out");
-    if (st.avg === "macro") p.set("avg", "macro");
+    if (st.avg === "micro") p.set("avg", "micro");
     history.replaceState(null, "", "#" + p.toString());
   }
   const val = (cell, b) => MC.value(d, cell, st, b);
   const show = (v) => (st.metric === "gain" ? signed(v) : f1(v));
   const colLabel = () => d.col[st.col].label;
+  // judge accuracy of a cell under the chosen average, for the tables that show it beside other things
+  const acc = (c) => MC.value(d, c, { metric: "judge", noTime: false, avg: st.avg });
+  // the paper's statistics apply to the default view: benchmark mean, all questions, judge or F1
+  const paperView = () => st.avg === "macro" && !st.noTime && st.metric !== "gain";
 
   // ---------------------------------------------------------------- filter row
   function select(label, options, get, set) {
@@ -41,7 +45,7 @@ MC.onReady(async () => {
     host.append(
       select("Model and framework", d.columns.map((c) => [c.id, c.label]), () => st.col, (v) => { st.col = v; }),
       select("Score", Object.entries(METRIC), () => st.metric, (v) => { st.metric = v; }),
-      select("Average over", [["micro", "all questions (1,209)"], ["macro", "the five benchmarks, equally"]], () => st.avg, (v) => { st.avg = v; }));
+      select("Average over", [["macro", "the five benchmarks, equally (as in the paper)"], ["micro", "all 1,209 questions"]], () => st.avg, (v) => { st.avg = v; }));
     const cb = el("input", { type: "checkbox", onchange: (e) => { st.noTime = e.target.checked; update(); } });
     cb.checked = st.noTime;
     host.append(el("label", { class: "check" }, cb, "Leave out time questions"));
@@ -55,9 +59,12 @@ MC.onReady(async () => {
   // ---------------------------------------------------------------- the grid of all cells
   function cellTip(c) {
     const a = st.noTime ? c.all_nt : c.all;
-    const rows = [["judge accuracy", f1(a.judge) + "%"], ["95% interval", `${f1(a.lo)} to ${f1(a.hi)}`]];
-    if (c.system !== "nohistory") rows.push(["gain over no history", signed(a.gain)]);
-    rows.push(["token F1", f1(a.f1) + "%"], ["mean of five benchmarks", f1(a.macro) + "%"], ["questions answered", `${int(a.answered)} of ${int(a.n)}`]);
+    const rows = [["judge accuracy, mean of the five benchmarks", f1(a.macro) + "%"]];
+    if (!st.noTime && a.macro_gain) rows.push(["gain over no history", `${signed(a.macro_gain.diff)} (${signed(a.macro_gain.lo)} to ${signed(a.macro_gain.hi)})`]);
+    if (!st.noTime && a.macro_f1 != null) rows.push(["token F1, mean of the five benchmarks", f1(a.macro_f1) + "%"]);
+    rows.push(["judge accuracy over all questions", `${f1(a.judge)}% (${f1(a.lo)} to ${f1(a.hi)})`]);
+    if (c.system !== "nohistory") rows.push(["gain over no history, all questions", signed(a.gain)]);
+    rows.push(["token F1 over all questions", f1(a.f1) + "%"], ["questions answered", `${int(a.answered)} of ${int(a.n)}`]);
     if (c.regime === "multi") rows.push(["turns per question", f1(c.turns)], ["searches per question", f1(c.searches)]);
     if (c.mem0) rows.push(["Mem0 server check", { guarded: "rerun with the guard", fresh: "fresh server, no guard", checked: "not rerun, checked", "not-rerun": "NOT rerun" }[c.mem0]]);
     return [`${d.name[c.system]} · ${c.backbone} · ${c.framework} · ${REG[c.regime]}`, rows];
@@ -84,7 +91,7 @@ MC.onReady(async () => {
           const cell = d.cell(c.id, regime, s.id);
           if (!cell) { tr.append(el("td", { class: "h" }, el("span", { class: "hc muted", text: "" }))); continue; }
           const a = st.noTime ? cell.all_nt : cell.all;
-          const sub = st.metric === "judge" ? (s.id === "nohistory" ? "floor" : signed(a.gain)) : `judge ${f1(st.avg === "macro" ? a.macro : a.judge)}`;
+          const sub = st.metric === "judge" ? (s.id === "nohistory" ? "floor" : signed(MC.value(d, cell, { metric: "gain", noTime: st.noTime, avg: st.avg }))) : `judge ${f1(MC.value(d, cell, { metric: "judge", noTime: st.noTime, avg: st.avg }))}`;
           const td = MC.heatCell(val(cell), d0, d1, sub);
           const hc = td.firstChild;
           if (cell.mem0 && MARK[cell.mem0]) hc.querySelector(".big").append(MARK[cell.mem0]);
@@ -106,29 +113,44 @@ MC.onReady(async () => {
   // ---------------------------------------------------------------- regime dumbbell and ranking
   function drawRegime() {
     const diffs = Object.fromEntries(d.regime_diffs.filter((x) => x.col === st.col).map((x) => [x.system, st.noTime ? x.nt : x]));
+    const paper = paperView();
     const useTie = st.metric !== "f1";
     const rows = d.systems.map((s) => {
       const a = d.cell(st.col, "single", s.id), b = d.cell(st.col, "multi", s.id), va = val(a), vb = val(b), x = diffs[s.id];
-      const tip = [["single-turn", show(va)], ["multi-turn", show(vb)], ["difference", signed(vb - va)]];
-      if (st.metric === "judge" && st.avg === "micro") tip.push(["95% interval", `${signed(x.lo)} to ${signed(x.hi)}`]);
+      const u = paper ? (st.metric === "f1" ? x.u_f1 : x.u) : null;       // the paper's difference and interval
+      const tip = [["single-turn", show(va)], ["multi-turn", show(vb)], ["difference", signed(u ? u.diff : vb - va)]];
+      if (u) tip.push(["95% interval", `${signed(u.lo)} to ${signed(u.hi)}`]);
+      else if (st.metric === "judge" && st.avg === "micro") tip.push(["95% interval", `${signed(x.lo)} to ${signed(x.hi)}`]);
       tip.push(["searches per question", f1(b.searches)], ["turns per question", f1(b.turns)]);
-      return { label: s.name, a: va, b: vb, tag: useTie && MC.isTie(va, vb, tie), tip };
+      return { label: s.name, a: va, b: vb, diff: u ? u.diff : null, tag: u ? u.tie : useTie && MC.isTie(va, vb, tie), tip };
     });
     const nh = val(d.cell(st.col, "single", "nohistory")), fc = val(d.cell(st.col, "single", "fullcontext"));
     const hi = Math.max(fc || 0, ...rows.map((r) => Math.max(r.a, r.b)));
     MC.dumbbell($("regime-chart"), { rows, refs: [{ value: nh, label: "No history" }, { value: fc, label: "Full context" }],
       domain: [0, Math.ceil((hi + 4) / 10) * 10], names: ["single-turn", "multi-turn"], aria: `${METRIC[st.metric]}: single-turn against multi-turn, ${colLabel()}` });
     $("regime-title").textContent = `Single-turn against multi-turn · ${colLabel()}`;
-    $("regime-sub").textContent = `${METRIC[st.metric]}${st.noTime ? ", time questions left out" : ""}. ` +
-      (useTie ? `Differences of ${f1(tie)} points or less are within run-to-run noise and marked “≈ tie”.` : "Token F1 falls with answer length, and multi-turn answers are longer, so read F1 differences between regimes with care.");
+    $("regime-sub").textContent = `${METRIC[st.metric]}, ${st.avg === "macro" ? "mean of the five benchmarks" : "over all questions"}${st.noTime ? ", time questions left out" : ""}. ` +
+      (paper ? "A difference whose 95% interval includes 0 is marked “≈ tie”, as in the paper. " : useTie ? `Differences of ${f1(tie)} points or less are within run-to-run noise and marked “≈ tie”. ` : "") +
+      (st.metric === "f1" ? "Token F1 falls with answer length, and multi-turn answers are longer, so read F1 differences between regimes with care." : "");
+    if (paper && st.metric === "judge") {
+      // the paper's order of the five systems, with the gap to the next one and its interval
+      const P = d.paper.orders[st.col], gap = (g) => (g ? `${signed(g.diff)} (${signed(g.lo)} to ${signed(g.hi)})${g.tie ? " ≈ tie" : ""}` : "");
+      const half = (regime, i) => { const o = P[regime], s = o.order[i]; return [d.name[s], f1(val(d.cell(st.col, regime, s))), gap(o.gaps[i])]; };
+      MC.clear($("rank")).append(MC.table(["Place", "Single-turn", "Score", "Gap to the next (95% interval)", "Multi-turn", "Score", "Gap to the next (95% interval)"],
+        P.single.order.map((_, i) => [String(i + 1), ...half("single", i), ...half("multi", i)])));
+      $("rank-sub").textContent = `The five systems in order of judge accuracy. A gap to the next system is a tie when its 95% interval includes 0, so these runs cannot order the two. Kendall's τ between the single-turn and the multi-turn order: ${P.tau.toFixed(2)}.`;
+      return;
+    }
     // ranking with ties
     const sv = d.systems.map((s) => val(d.cell(st.col, "single", s.id))), mv = d.systems.map((s) => val(d.cell(st.col, "multi", s.id)));
     const thr = useTie ? tie : 0;
     const rs = MC.rankRanges(sv, thr), rm = MC.rankRanges(mv, thr);
     const rk = (r) => (r[0] === r[1] ? String(r[0]) : `${r[0]}–${r[1]}`);
     const order = d.systems.map((s, i) => i).sort((p, q) => sv[q] - sv[p]);
+    // the paired difference where the paper has one (it can differ from the difference of the two rounded scores by 0.1)
+    const pd = (i) => { const x = diffs[d.systems[i].id], u = paper ? (st.metric === "f1" ? x.u_f1 : x.u) : null; return u ? u.diff : mv[i] - sv[i]; };
     MC.clear($("rank")).append(MC.table(["", "Single-turn", "Rank", "Multi-turn", "Rank", "Difference"],
-      order.map((i) => [d.systems[i].name, show(sv[i]), rk(rs[i]), show(mv[i]), rk(rm[i]), signed(mv[i] - sv[i]) + (useTie && MC.isTie(sv[i], mv[i], tie) ? " (tie)" : "")])));
+      order.map((i) => [d.systems[i].name, show(sv[i]), rk(rs[i]), show(mv[i]), rk(rm[i]), signed(pd(i)) + (useTie && MC.isTie(sv[i], mv[i], tie) ? " (tie)" : "")])));
     $("rank-sub").textContent = useTie
       ? `A rank like “1–3” means the system is within ${f1(tie)} points of the systems in those places, so these runs cannot order them.`
       : "Ranks by token F1; the tie threshold was measured for judge accuracy and is not applied here.";
@@ -197,7 +219,7 @@ MC.onReady(async () => {
     $("use-title").textContent = `How the agents used memory · ${colLabel()}`;
     MC.clear($("use")).append(MC.table(
       ["", "Turns per question", "Searches per question", "Answers given without any search", "Tool calls that worked", "Characters returned per search (median)", "Judge accuracy"],
-      d.systems.map((s) => { const c = d.cell(st.col, "multi", s.id); return [s.name, f1(c.turns), f1(c.searches), `${int(c.no_search)} of ${int(c.all.answered)}`, f1(c.tool_success) + "%", int(c.chars_per_search_median), f1(c.all.judge) + "%"]; })));
+      d.systems.map((s) => { const c = d.cell(st.col, "multi", s.id); return [s.name, f1(c.turns), f1(c.searches), `${int(c.no_search)} of ${int(c.all.answered)}`, f1(c.tool_success) + "%", int(c.chars_per_search_median), f1(acc(c)) + "%"]; })));
   }
 
   // ---------------------------------------------------------------- cost
@@ -210,7 +232,7 @@ MC.onReady(async () => {
     const row = (c, label) => {
       const k = c.tokens;
       return { label, parts: k ? [k.miss, k.hit, k.out] : null, tip: k
-        ? [["uncached input", int(k.miss)], ["cached input", int(k.hit)], ["output", int(k.out)], ["share of input cached", f1(k.hit_share) + "%"], ["cost per 1,000 questions", per1k(c)], ["judge accuracy", f1(c.all.judge) + "%"]]
+        ? [["uncached input", int(k.miss)], ["cached input", int(k.hit)], ["output", int(k.out)], ["share of input cached", f1(k.hit_share) + "%"], ["cost per 1,000 questions", per1k(c)], ["judge accuracy", f1(acc(c)) + "%"]]
         : [["tokens", "not recorded"]] };
     };
     const multi = d.systems.map((s) => row(d.cell(st.col, "multi", s.id), s.name));
@@ -226,7 +248,7 @@ MC.onReady(async () => {
     for (const r of ["single", "multi"]) for (const s of conds) {
       const c = d.cell(st.col, r, s.id);
       if (!c || !c.tokens) continue;
-      body.push([s.name, REG[r], int(c.tokens.miss), int(c.tokens.hit), int(c.tokens.out), f1(c.tokens.hit_share) + "%", per1k(c), f1(c.turns), f1(c.all.judge) + "%"]);
+      body.push([s.name, REG[r], int(c.tokens.miss), int(c.tokens.hit), int(c.tokens.out), f1(c.tokens.hit_share) + "%", per1k(c), f1(c.turns), f1(acc(c)) + "%"]);
     }
     MC.clear($("cost-table")).append(MC.tableView(MC.table(["", "Regime", "Uncached input", "Cached input", "Output", "Input cached", "Cost per 1,000 questions", "Turns", "Judge accuracy"], body)));
     const hs = d.ingest && d.ingest.hindsight, m0 = d.ingest && d.ingest["mem0 (guarded E16 run)"];
@@ -247,9 +269,11 @@ MC.onReady(async () => {
 
   // ---------------------------------------------------------------- reference points
   function drawMore() {
-    MC.clear($("matched")).append(MC.table(["", "Shared search tool", "95% interval", "Own tools", "Difference", "Searches per question"],
-      d.matched_tool.slice().sort((a, b) => b.judge - a.judge).map((m) => { const own = d.cell("ds_oc", "multi", m.system);
-        return [d.name[m.system], f1(m.judge) + "%", `${f1(m.lo)} to ${f1(m.hi)}`, f1(own.all.judge) + "%", signed(m.judge - own.all.judge), f1(m.searches)]; })));
+    MC.clear($("matched")).append(MC.table(st.avg === "macro" ? ["", "Shared search tool", "Own tools", "Difference (95% interval)", "Searches per question"] : ["", "Shared search tool", "95% interval", "Own tools", "Difference", "Searches per question"],
+      d.matched_tool.slice().sort((a, b) => (st.avg === "macro" ? b.macro - a.macro : b.judge - a.judge)).map((m) => { const own = d.cell("ds_oc", "multi", m.system);
+        return st.avg === "macro"
+          ? [d.name[m.system], f1(m.macro) + "%", f1(own.all.macro) + "%", `${signed(m.u.diff)} (${signed(m.u.lo)} to ${signed(m.u.hi)})${m.u.tie ? " ≈ tie" : ""}`, f1(m.searches)]
+          : [d.name[m.system], f1(m.judge) + "%", `${f1(m.lo)} to ${f1(m.hi)}`, f1(own.all.judge) + "%", signed(m.judge - own.all.judge), f1(m.searches)]; })));
     const o = d.oracle;
     MC.clear($("oracle")).append(MC.table(["", "Questions", "No history", "Full context", "Gold evidence given"],
       [["All three", int(o.n), f1(o.nohistory) + "%", f1(o.fullcontext) + "%", f1(o.oracle) + "%"],
@@ -269,8 +293,9 @@ MC.onReady(async () => {
   // ---------------------------------------------------------------- every cell
   const ALL = [
     ["Model", (c) => c.backbone], ["Framework", (c) => c.framework], ["Regime", (c) => REG[c.regime]], ["System", (c) => d.name[c.system]],
-    ["Judge", (c) => c.all.judge], ["Low", (c) => c.all.lo], ["High", (c) => c.all.hi], ["Gain", (c) => c.all.gain], ["F1", (c) => c.all.f1],
-    ["Benchmark mean", (c) => c.all.macro], ["Judge, no time questions", (c) => c.all_nt.judge], ["Turns", (c) => c.turns], ["Searches", (c) => c.searches],
+    ["Judge, benchmark mean", (c) => c.all.macro], ["Gain, benchmark mean", (c) => c.all.macro_gain && c.all.macro_gain.diff], ["F1, benchmark mean", (c) => c.all.macro_f1],
+    ["Judge, all questions", (c) => c.all.judge], ["Low", (c) => c.all.lo], ["High", (c) => c.all.hi], ["Gain, all questions", (c) => c.all.gain], ["F1, all questions", (c) => c.all.f1],
+    ["Judge, all questions, no time questions", (c) => c.all_nt.judge], ["Turns", (c) => c.turns], ["Searches", (c) => c.searches],
     ["Tool success", (c) => c.tool_success], ["Uncached input", (c) => c.tokens && c.tokens.miss], ["Cached input", (c) => c.tokens && c.tokens.hit],
     ["Output", (c) => c.tokens && c.tokens.out], ["Answered", (c) => c.all.answered], ["Failed rows", (c) => c.failed], ["Full context cut", (c) => (c.system === "fullcontext" ? c.truncated : null)],
     ["Mem0 server check", (c) => c.mem0 || ""], ["Framework build", (c) => c.framework_version],
