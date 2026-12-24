@@ -5,7 +5,7 @@ MC.onReady(async () => {
   const $ = (id) => document.getElementById(id);
   let d;
   try { d = await MC.load(); } catch (e) { MC.fail($("m-checks"), e); return; }
-  const REG = { single: "single-turn", multi: "multi-turn" };
+  const REG = { single: "harness-issued", multi: "agent-issued" };
   const wrap = (t) => el("td", { class: "wrap-cell", text: t });
 
   $("m-bench").append(MC.table(["Benchmark", "Questions in set v1", "Of them, about time"],
@@ -24,7 +24,7 @@ MC.onReady(async () => {
     s.other += Object.values(t.other_calls).reduce((a, b) => a + b, 0);
     s.refused += Object.values(t.refused_calls).reduce((a, b) => a + b, 0);
   }
-  $("m-tools").append(MC.table(["Framework", "System", "Tools offered in multi-turn", "Calls to the framework's own tool", "Calls to tools not offered (refused)"],
+  $("m-tools").append(MC.table(["Framework", "System", "Tools offered in agent-issued", "Calls to the framework's own tool", "Calls to tools not offered (refused)"],
     Object.values(seen).map((s) => [s.framework, d.name[s.system], wrap([...s.offered].sort().join(", ")), int(s.other), int(s.refused)])),
     el("p", { class: "small muted", text: "The framework's own tool is session_status on OpenClaw and memory on Hermes (Hermes's built-in notes, switched off, so it holds nothing). “Refused” calls are attempts to use a shell, file or search tool that was not there; they count as failed tool calls." }));
 
@@ -35,7 +35,7 @@ MC.onReady(async () => {
     for (const b of ["locomo", "longmemeval"]) for (const part of ["t", "nt"]) for (const r of ["single", "multi"]) { const c = d.cell("ds_oc", r, s.id); row.push(c ? f1(c.bench[b][part].judge) : ""); }
     return row;
   });
-  $("m-time").append(MC.tableView(MC.table(["", "LoCoMo time, single", "multi", "LoCoMo other, single", "multi", "LongMemEval time, single", "multi", "LongMemEval other, single", "multi"], body),
+  $("m-time").append(MC.tableView(MC.table(["", "LoCoMo time, harness", "agent", "LoCoMo other, harness", "agent", "LongMemEval time, harness", "agent", "LongMemEval other, harness", "agent"], body),
     "Time questions against all other questions (judge accuracy, DeepSeek V4 Flash, OpenClaw)"));
 
   // Mem0 cells and the guard

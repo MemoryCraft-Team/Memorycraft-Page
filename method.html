@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="45d1944105" data-access="contributors">
+<html lang="en" data-build="bb344c8c29" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Method and caveats · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=45d1944105">
-<script defer src="assets/site.js?v=45d1944105"></script>
+<link rel="stylesheet" href="assets/site.css?v=bb344c8c29">
+<script defer src="assets/site.js?v=bb344c8c29"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -40,8 +40,8 @@
   <p>One run, called a <em>cell</em>, is one memory system (or baseline) inside one agent framework with one model in one regime. There are 60 cells: five model and framework columns, each with two baselines and five memory systems in two regimes.</p>
   <ul>
     <li><strong>Question set v1.</strong> 1,209 questions over 308 conversation or task histories, sampled from five public benchmarks. Every cell answers exactly these questions, so any two cells can be compared question by question.</li>
-    <li><strong>Single-turn.</strong> The harness searches the memory once with the question and puts the result in the prompt. One model call, no tools.</li>
-    <li><strong>Multi-turn.</strong> The memory system is registered as the agent's tools. The agent searches as it sees fit and answers when it stops calling tools.</li>
+    <li><strong>Harness-issued.</strong> The harness searches the memory once with the question and puts the result in the prompt. One model call, no tools.</li>
+    <li><strong>Agent-issued.</strong> The memory system is registered as the agent's tools. The agent searches as it sees fit and answers when it stops calling tools. Earlier versions of this site called the two regimes single-turn and multi-turn.</li>
     <li><strong>No history.</strong> The model sees only the question. This is the floor every gain is measured from.</li>
     <li><strong>Full context.</strong> The model gets the history itself in the prompt, cut at 60,000 characters. It is a reference point, not a ceiling: 721 of the 1,209 histories (60%) are longer than that and were cut. In the DeepSeek OpenClaw run one more prompt was cut, at 40,000 characters, on a retry after a timeout.</li>
   </ul>
@@ -53,7 +53,7 @@
   <h3>Retrieval settings</h3>
   <p>Each system is asked for the same number of results in both regimes and both frameworks.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>System</th><th class="wrap-cell">Single-turn: the harness's one search</th><th class="wrap-cell">Multi-turn: the agent's search tool</th><th class="wrap-cell">Embedding model</th></tr></thead>
+    <thead><tr><th>System</th><th class="wrap-cell">Harness-issued: the harness's one search</th><th class="wrap-cell">Agent-issued: the agent's search tool</th><th class="wrap-cell">Embedding model</th></tr></thead>
     <tbody>
       <tr><td>Mem0</td><td class="wrap-cell">5 results, similarity 0.4 or more</td><td class="wrap-cell">5 by default, 20 at most, similarity 0.4 or more</td><td class="wrap-cell">all-MiniLM-L6-v2</td></tr>
       <tr><td>Supermemory</td><td class="wrap-cell">5 results, similarity 0.3 or more</td><td class="wrap-cell">5 by default, 20 at most, similarity 0.3 or more</td><td class="wrap-cell">nomic-embed-text</td></tr>
@@ -66,7 +66,7 @@
   <p>Each system keeps its own embedding model and, where it has one, its own model for writing memories (Mem0 and Hindsight both use deepseek-chat for that, whichever model answers the questions). Differences between systems therefore include these choices; this is a comparison of systems as shipped.</p>
 
   <h3>Tools the agent may call</h3>
-  <p>In multi-turn the agent can call its memory system's tools and nothing else, apart from one tool the framework always includes and that reaches no data. In single-turn and in both baselines it has no tools. Before this lockdown, agents used shell, file and web tools to go looking for the answer, which raised the no-history floor and blurred every gain.</p>
+  <p>In agent-issued the agent can call its memory system's tools and nothing else, apart from one tool the framework always includes and that reaches no data. In harness-issued and in both baselines it has no tools. Before this lockdown, agents used shell, file and web tools to go looking for the answer, which raised the no-history floor and blurred every gain.</p>
   <div id="m-tools"></div>
 
   <h3>Judge</h3>
@@ -78,12 +78,12 @@
   <ul>
     <li><strong>Answered rows only.</strong> If a run produced no answer for a question (a timeout or provider error that survived the retries), that row is reported and left out. It is not scored as wrong. 22 of 72,540 rows are like this.</li>
     <li><strong>Judge accuracy.</strong> The share of answered questions the judge marked correct. The default view, and the paper's headline, is the mean of the five benchmark scores, so that each benchmark counts the same. “All 1,209 questions” weights every question equally instead; AMA-Bench alone is 480 of the 1,209 questions and dominates that average.</li>
-    <li><strong>Token F1.</strong> Word overlap between the answer and the gold answer. It falls as answers get longer, and multi-turn answers are longer, so F1 and the judge can disagree about a regime. Both are shown.</li>
+    <li><strong>Token F1.</strong> Word overlap between the answer and the gold answer. It falls as answers get longer, and agent-issued answers are longer, so F1 and the judge can disagree about a regime. Both are shown.</li>
     <li><strong>Gain over no history.</strong> The mean difference, question by question, against the no-history run of the same model and framework.</li>
     <li><strong>Intervals.</strong> In the default view the 95% interval of a difference between two cells is the paper's: a paired bootstrap that resamples whole histories within each benchmark (4,000 resamples) and averages the five benchmark differences. In the all-questions view a cell's interval comes from its 1,209 questions (Wilson interval) and the interval of a difference is a paired bootstrap over questions.</li>
     <li><strong>Ties.</strong> In the default view a difference is a tie when its 95% interval includes 0. Rerunning the same condition moves its score by about 1.2 points (standard deviation, measured on 197 questions); in the all-questions view two scores that differ by 2.4 points or less are shown as a tie.</li>
-    <li><strong>Turns, searches, tool-call success.</strong> Read from each multi-turn answer's own session log: model calls, calls to a memory search tool, and the share of all tool calls that worked.</li>
-    <li><strong>Tokens and cost.</strong> Input tokens are counted separately as cached and uncached, plus output tokens, per question. Multi-turn counts are in every row. Single-turn counts were read from saved session logs and exist for DeepSeek V4 Flash on OpenClaw only. Dollar figures are these tokens times the prices you set; nothing is priced in advance.</li>
+    <li><strong>Turns, searches, tool-call success.</strong> Read from each agent-issued answer's own session log: model calls, calls to a memory search tool, and the share of all tool calls that worked.</li>
+    <li><strong>Tokens and cost.</strong> Input tokens are counted separately as cached and uncached, plus output tokens, per question. Agent-issued counts are in every row. Harness-issued counts were read from saved session logs and exist for DeepSeek V4 Flash on OpenClaw only. Dollar figures are these tokens times the prices you set; nothing is priced in advance.</li>
   </ul>
 </div>
 
@@ -112,13 +112,13 @@
     <li>No history: 7.7 → 8.4 (+0.7, 95% interval -0.1 to +1.6, 1,209 questions).</li>
     <li>Full context: 44.2 → 44.6 (+0.4, 95% interval -1.7 to +2.6, 1,209 questions).</li>
   </ul>
-  <p>The check covers the baselines, not the multi-turn tool loop. The share of input tokens served from cache differs between hosts, so dollar costs are comparable within a host more safely than across hosts.</p>
+  <p>The check covers the baselines, not the agent-issued tool loop. The share of input tokens served from cache differs between hosts, so dollar costs are comparable within a host more safely than across hosts.</p>
 
   <h3>22 rows without an answer</h3>
-  <p>Out of 72,540. They are left out of the scores of these cells: DeepSeek V4 Flash, Hermes, Full context single-turn: 3; DeepSeek V4 Flash, Hermes, Supermemory single-turn: 4; DeepSeek V4 Flash, Hermes, MemOS single-turn: 2; DeepSeek V4 Flash, Hermes, Supermemory multi-turn: 1; DeepSeek V4 Flash, Hermes, MemOS multi-turn: 1; DeepSeek V4 Flash, Hermes, MemGPT multi-turn: 1; Qwen3.8-27B, OpenClaw, MemGPT multi-turn: 1; Gemma-4-26B, OpenClaw, Full context single-turn: 9.</p>
+  <p>Out of 72,540. They are left out of the scores of these cells: DeepSeek V4 Flash, Hermes, Full context harness-issued: 3; DeepSeek V4 Flash, Hermes, Supermemory harness-issued: 4; DeepSeek V4 Flash, Hermes, MemOS harness-issued: 2; DeepSeek V4 Flash, Hermes, Supermemory agent-issued: 1; DeepSeek V4 Flash, Hermes, MemOS agent-issued: 1; DeepSeek V4 Flash, Hermes, MemGPT agent-issued: 1; Qwen3.8-27B, OpenClaw, MemGPT agent-issued: 1; Gemma-4-26B, OpenClaw, Full context harness-issued: 9.</p>
 
   <h3>The judge is lenient towards long answers</h3>
-  <p>The judge accepts an answer that contains the gold answer, even inside a long, hedged reply. Token F1 does the opposite and punishes length. Where the two disagree, as they often do between single-turn and multi-turn, neither is simply right. Empty and malformed answers are kept and judged, not removed.</p>
+  <p>The judge accepts an answer that contains the gold answer, even inside a long, hedged reply. Token F1 does the opposite and punishes length. Where the two disagree, as they often do between harness-issued and agent-issued, neither is simply right. Empty and malformed answers are kept and judged, not removed.</p>
 
   <h3>Most cells ran once</h3>
   <p>The run-to-run spread was measured on two systems, in both regimes, on 197 questions. Every other number here is one run. Small differences, and all differences inside one small benchmark, should be read as ties.</p>
@@ -140,7 +140,7 @@
   <p class="small muted">Licences as declared in each benchmark's repository in December 2026. Our own code is MIT-licensed. If you are an author and want something changed or removed, open an issue on the <a href="https://github.com/MemoryCraft-Team/OpenMemorycraft">code repository</a>.</p>
 </div>
 
-<script defer src="assets/method.js?v=45d1944105"></script>
+<script defer src="assets/method.js?v=bb344c8c29"></script>
 
 </main>
 <footer class="site-foot">

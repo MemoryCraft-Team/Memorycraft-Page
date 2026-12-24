@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="45d1944105" data-access="contributors">
+<html lang="en" data-build="bb344c8c29" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overview · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=45d1944105">
-<script defer src="assets/site.js?v=45d1944105"></script>
+<link rel="stylesheet" href="assets/site.css?v=bb344c8c29">
+<script defer src="assets/site.js?v=bb344c8c29"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -48,12 +48,12 @@
 <p class="muted">The study's main comparison. The model, the questions, the retrieval settings and the judge stay the same; only who does the searching changes.</p>
 <div class="cols-2 regimes">
   <div class="card">
-    <h3>Single-turn: the harness searches once</h3>
+    <h3>Harness-issued retrieval: the harness searches once</h3>
     <p>The test harness searches the memory one time, using the question as the query, and pastes what comes back into the prompt. The model answers in one call and has no tools.</p>
     <div class="flow" aria-hidden="true"><span>question</span><b>→</b><span>one search by the harness</span><b>→</b><span>memories in the prompt</span><b>→</b><span>answer</span></div>
   </div>
   <div class="card">
-    <h3>Multi-turn: the agent searches itself</h3>
+    <h3>Agent-issued retrieval: the agent searches itself</h3>
     <p>The memory system is given to the agent as tools. The agent decides what to search for, how many times, and when to stop. It can call nothing but its memory tools.</p>
     <div class="flow" aria-hidden="true"><span>question</span><b>→</b><span>agent</span><b>⇄</b><span>memory tools, as often as it likes</span><b>→</b><span>answer</span></div>
   </div>
@@ -69,7 +69,7 @@
 
 <div class="card">
   <h2>The same comparison under every model and framework</h2>
-  <p class="sub">Multi-turn minus single-turn judge accuracy, in points, on the same questions (mean of the five benchmarks). Blue: the system does better when the agent searches. Red: worse. Grey: the 95% interval includes 0, so no real difference. Small print: the interval.</p>
+  <p class="sub">Agent-issued minus harness-issued judge accuracy, in points, on the same questions (mean of the five benchmarks). Blue: the system does better when the agent searches. Red: worse. Grey: the 95% interval includes 0, so no real difference. Small print: the interval.</p>
   <div id="ov-diff"></div>
 </div>
 
@@ -78,9 +78,9 @@
   <ul class="findings">
     <li><strong>Memory helps everywhere.</strong> All 50 memory runs beat the same model answering with no history, by 19.1 to 49.9 points.</li>
     <li><strong>Letting the agent search lifts the weakest systems and narrows the gaps.</strong> With DeepSeek on OpenClaw, MemGPT gains 12.5 points and Mem0 gains 5.9 points when the agent does the searching; in all five model and framework columns the gain is real (MemGPT by +8.9 to +22.5 and Mem0 by +5.3 to +12.8). Supermemory loses 3.7; MemOS and Hindsight do not move beyond the interval. In that column the gap between the best and the worst of the five systems shrinks from 18.3 to 7.1 points; in the other 4 columns it narrows less, by 3.6 to 9.2 points. Over all columns, 18 of the 25 regime effects differ from 0.</li>
-    <li><strong>The two frameworks agree when the harness searches and drift apart when the agent does.</strong> Single-turn, no system differs between OpenClaw and Hermes beyond its interval (Hermes minus OpenClaw: -1.6 to +0.3 points). Multi-turn, 3 of the five do: Supermemory +3.7, MemOS -2.8 and MemGPT -4.5.</li>
+    <li><strong>The two frameworks agree when the harness searches and drift apart when the agent does.</strong> Harness-issued, no system differs between OpenClaw and Hermes beyond its interval (Hermes minus OpenClaw: -1.6 to +0.3 points). Agent-issued, 3 of the five do: Supermemory +3.7, MemOS -2.8 and MemGPT -4.5.</li>
     <li><strong>Reading the whole history is strong but not a ceiling.</strong> Full context (the history, cut at 60,000 characters) leads on 3 of 5 benchmarks. On MemoryAgentBench it scores 13.5%, below every memory system (19.4–30.4%).</li>
-    <li><strong>The most accurate system is not the cheapest.</strong> In multi-turn, Hindsight reads about 9 times as many input tokens per question as Mem0. Hindsight costs 5.2 times more per question under OpenClaw than under Hermes at about the same accuracy, because its OpenClaw tool returns far more text per search (37,977 against 4,667 characters).</li>
+    <li><strong>The most accurate system is not the cheapest.</strong> In agent-issued, Hindsight reads about 9 times as many input tokens per question as Mem0. Hindsight costs 5.2 times more per question under OpenClaw than under Hermes at about the same accuracy, because its OpenClaw tool returns far more text per search (37,977 against 4,667 characters).</li>
     <li><strong>Read the limits before quoting a number.</strong> No memory system was given session dates, so questions about time score near zero for all five (2.9–8.8% on LoCoMo, against 55.9% for full context). The <a href="method.html#limits">known limits</a> are listed in full.</li>
   </ul>
 </div>
@@ -91,7 +91,7 @@
   <p class="small muted">Every run is one <em>cell</em>: one memory system or baseline, one framework, one model, one regime. All 60 cells answer the same 1,209 questions.</p>
 </div>
 
-<script defer src="assets/overview.js?v=45d1944105"></script>
+<script defer src="assets/overview.js?v=bb344c8c29"></script>
 
 </main>
 <footer class="site-foot">

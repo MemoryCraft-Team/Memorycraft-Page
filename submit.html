@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="45d1944105" data-access="contributors">
+<html lang="en" data-build="bb344c8c29" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to submit · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=45d1944105">
-<script defer src="assets/site.js?v=45d1944105"></script>
+<link rel="stylesheet" href="assets/site.css?v=bb344c8c29">
+<script defer src="assets/site.js?v=bb344c8c29"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -43,7 +43,7 @@
 
 <div class="card">
   <h2>What a submission contains</h2>
-  <p>One framework and one model per submission. Inside it: the two baselines, and one or more memory cells (a memory system in single-turn, in multi-turn, or both).</p>
+  <p>One framework and one model per submission. Inside it: the two baselines, and one or more memory cells (a memory system in harness-issued, in agent-issued, or both).</p>
 <pre><code>my-submission/
   manifest.json
   cells/
@@ -52,7 +52,7 @@
     mysystem-single.jsonl
     mysystem-multi.jsonl
   logs/                          optional: the self-recall guard log</code></pre>
-  <p>Each row is what the harness writes: the question's id, the answer, whether an answer was produced, whether the prompt was cut, and for multi-turn the agent's trace: turns, searches, tool calls that worked, tools offered, and tokens split into uncached input, cached input and output.</p>
+  <p>Each row is what the harness writes: the question's id, the answer, whether an answer was produced, whether the prompt was cut, and for agent-issued the agent's trace: turns, searches, tool calls that worked, tools offered, and tokens split into uncached input, cached input and output.</p>
 </div>
 
 <div class="card">
@@ -64,13 +64,13 @@
       <tr><td>Question set</td><td class="wrap-cell">Exactly the 1,209 questions of set v1 in every cell: none missing, extra or repeated, question and gold text unchanged.</td></tr>
       <tr><td>Unanswered rows</td><td class="wrap-cell">Rows without an answer are counted and left out of the scores, never scored as wrong. More than 2% of them fails the cell.</td></tr>
       <tr><td>Baselines</td><td class="wrap-cell">A no-history and a full-context run from the same framework and model are included, and full context scores above no history.</td></tr>
-      <tr><td>Tool calls</td><td class="wrap-cell">Multi-turn: at least 90% of the agent's tool calls worked. Below that the run measures tool use, not memory.</td></tr>
-      <tr><td>Memory tools only</td><td class="wrap-cell">Multi-turn: the agent was offered its memory system's tools and nothing that reaches other data. Single-turn and baselines: no tools at all.</td></tr>
-      <tr><td>Tokens</td><td class="wrap-cell">Multi-turn rows carry input tokens split into cached and uncached, and output tokens.</td></tr>
+      <tr><td>Tool calls</td><td class="wrap-cell">Agent-issued: at least 90% of the agent's tool calls worked. Below that the run measures tool use, not memory.</td></tr>
+      <tr><td>Memory tools only</td><td class="wrap-cell">Agent-issued: the agent was offered its memory system's tools and nothing that reaches other data. Harness-issued and baselines: no tools at all.</td></tr>
+      <tr><td>Tokens</td><td class="wrap-cell">Agent-issued rows carry input tokens split into cached and uncached, and output tokens.</td></tr>
       <tr><td>Cut prompts</td><td class="wrap-cell">Every row says whether its prompt was cut. A full-context prompt at the size limit that is not flagged fails.</td></tr>
       <tr><td>Verdicts</td><td class="wrap-cell">After our re-judge, no answered row is left without a verdict.</td></tr>
       <tr><td>Self-recall guard</td><td class="wrap-cell">For memory servers that can lose track of what they stored (Mem0): every row shows that the server could find its own memories before and after the questions.</td></tr>
-      <tr><td>Sanity warnings</td><td class="wrap-cell">A memory cell at or below its no-history run; nearly identical answers throughout; many answers without a search; a large drop from single-turn to multi-turn on one benchmark. These are flagged for a second look, not failed.</td></tr>
+      <tr><td>Sanity warnings</td><td class="wrap-cell">A memory cell at or below its no-history run; nearly identical answers throughout; many answers without a search; a large drop from harness-issued to agent-issued on one benchmark. These are flagged for a second look, not failed.</td></tr>
     </tbody>
   </table></div>
 </div>
@@ -78,7 +78,7 @@
 <div class="card">
   <h2>The planned leaderboard</h2>
   <ul>
-    <li><strong>Separate boards for single-turn and multi-turn.</strong> A system's place in one says little about the other.</li>
+    <li><strong>Separate boards for harness-issued and agent-issued.</strong> A system's place in one says little about the other.</li>
     <li><strong>Cost next to accuracy</strong>: tokens per question by cache status, turns, searches, and a price box that turns tokens into dollars at prices you set.</li>
     <li><strong>Ties shown as ties.</strong> Two systems are shown as tied whenever these runs cannot order them: the 95% interval of their difference includes 0.</li>
     <li><strong>Labels</strong>: <em>reference</em> for our own runs, <em>self-reported, validated</em> for submitted ones, with any warnings on the row.</li>

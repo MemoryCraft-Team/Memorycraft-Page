@@ -78,7 +78,7 @@ MC.onReady(async () => {
 
   const cellAt = Object.fromEntries(ix.cells.map((c, i) => [c, i]));
   const conds = [...d.baselines, ...d.systems];
-  const REG = { single: "single-turn", multi: "multi-turn" };
+  const REG = { single: "harness-issued", multi: "agent-issued" };
   const st = { bench: "", type: "", col: "ds_oc", show: "all", text: "", q: null, limit: 150 };
   const cache = {};
   const getJSON = (url) => (cache[url] = cache[url] || open(url));
@@ -252,7 +252,7 @@ MC.onReady(async () => {
     const h1 = el("tr", {}, el("th", { rowspan: 2, text: "" })), h2 = el("tr", {});
     for (const c of d.columns) {
       h1.append(el("th", { colspan: 2, class: c.id === st.col ? "selcol" : "" }, el("button", { type: "button", class: "theme-btn", style: "border:none", title: "Show this column's answers", text: c.backbone.split(" ")[0] + (c.framework === "Hermes" ? " · Hermes" : ""), onclick: () => { st.col = c.id; writeHash(); buildFilters(); drawList(); drawDetail(); } })));
-      h2.append(el("th", { text: "single" }), el("th", { text: "multi" }));
+      h2.append(el("th", { text: "harness" }), el("th", { text: "agent" }));
     }
     t.append(el("thead", {}, h1, h2));
     const tb = el("tbody", {});

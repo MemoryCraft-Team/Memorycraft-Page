@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-build="45d1944105" data-access="contributors">
+<html lang="en" data-build="bb344c8c29" data-access="contributors">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Results · MemoryCraft</title>
 <meta name="description" content="MemoryCraft: an evaluation platform and study of agent memory systems across agent frameworks, models and two retrieval regimes.">
-<link rel="stylesheet" href="assets/site.css?v=45d1944105">
-<script defer src="assets/site.js?v=45d1944105"></script>
+<link rel="stylesheet" href="assets/site.css?v=bb344c8c29">
+<script defer src="assets/site.js?v=bb344c8c29"></script>
 <script>
   (function () {
     try { var t = localStorage.getItem("mc-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -36,7 +36,7 @@
 </div>
 
 <div class="card">
-  <h2 id="regime-title">Single-turn against multi-turn</h2>
+  <h2 id="regime-title">Harness-issued against agent-issued</h2>
   <p class="sub" id="regime-sub"></p>
   <div class="legend" id="regime-legend"></div>
   <div class="chart" id="regime-chart"></div>
@@ -55,7 +55,7 @@
 
 <div class="card">
   <h2 id="use-title">How the agents used memory</h2>
-  <p class="sub">Multi-turn runs only. A turn is one model call; a search is one call to a memory search tool. Tool-call success is the share of a question's tool calls that worked, averaged over questions; a model and framework pair under 90% would be left out of the comparison.</p>
+  <p class="sub">Agent-issued runs only. A turn is one model call; a search is one call to a memory search tool. Tool-call success is the share of a question's tool calls that worked, averaged over questions; a model and framework pair under 90% would be left out of the comparison.</p>
   <div id="use"></div>
 </div>
 
@@ -63,11 +63,11 @@
   <h2 id="cost-title">Cost per question</h2>
   <p class="sub">Tokens the agent used per question, split by cache status because cached input is billed at a fraction of the price. Set your own prices in the filter row; the default is what these runs were billed for DeepSeek V4 Flash on OpenRouter in December 2026 (the paper's billed prices). Building the memory store is a separate, one-off cost (below).</p>
   <div class="legend" id="cost-legend"></div>
-  <h3>Multi-turn</h3>
+  <h3>Agent-issued</h3>
   <div class="chart" id="cost-multi"></div>
-  <h3>Single-turn</h3>
+  <h3>Harness-issued</h3>
   <div class="chart" id="cost-single"></div>
-  <h3>Cost against accuracy, multi-turn</h3>
+  <h3>Cost against accuracy, agent-issued</h3>
   <div class="chart" id="cost-scatter"></div>
   <div id="cost-table"></div>
   <h3>Building the store</h3>
@@ -85,7 +85,7 @@
 <div class="card">
   <h2>Three more reference points</h2>
   <h3>One shared search tool for all five systems</h3>
-  <p class="small muted">Multi-turn, DeepSeek V4 Flash, OpenClaw. Each system normally brings its own tools; here all five sit behind one identical search tool, so differences come from the memory and not from the tool's design. In the default view the difference is the shared tool minus the system's own tools, with its 95% interval.</p>
+  <p class="small muted">Agent-issued, DeepSeek V4 Flash, OpenClaw. Each system normally brings its own tools; here all five sit behind one identical search tool, so differences come from the memory and not from the tool's design. In the default view the difference is the shared tool minus the system's own tools, with its 95% interval.</p>
   <div id="matched"></div>
   <h3>How good could retrieval be?</h3>
   <p class="small muted">The model is handed the gold evidence directly, on the 2,650 questions of the three benchmarks that label evidence (a larger question set than the 1,209). DeepSeek V4 Flash, OpenClaw.</p>
@@ -101,7 +101,7 @@
   <div id="all"></div>
 </div>
 
-<script defer src="assets/results.js?v=45d1944105"></script>
+<script defer src="assets/results.js?v=bb344c8c29"></script>
 
 </main>
 <footer class="site-foot">

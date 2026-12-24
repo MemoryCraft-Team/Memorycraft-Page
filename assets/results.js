@@ -10,7 +10,7 @@ MC.onReady(async () => {
   const st = { col: "ds_oc", metric: "judge", noTime: false, avg: "macro", price: { ...d.meta.price } };
   const tie = d.meta.tie_points;
   const conds = [...d.baselines, ...d.systems];
-  const REG = { single: "single-turn", multi: "multi-turn" };
+  const REG = { single: "harness-issued", multi: "agent-issued" };
 
   // ---------------------------------------------------------------- state in the address, so a view can be shared
   function readHash() {
@@ -80,7 +80,7 @@ MC.onReady(async () => {
     for (const c of d.columns) {
       const b = el("button", { type: "button", title: "Show this column below", onclick: () => { st.col = c.id; buildFilters(); update(); } }, c.backbone, el("br"), el("span", { class: "muted", text: c.framework }));
       h1.append(el("th", { class: "grp" + (c.id === st.col ? " sel" : ""), colspan: 2 }, b));
-      h2.append(el("th", { class: c.id === st.col ? "sel-sub" : "", style: "text-align:center", text: "single" }), el("th", { class: c.id === st.col ? "sel-sub" : "", style: "text-align:center", text: "multi" }));
+      h2.append(el("th", { class: c.id === st.col ? "sel-sub" : "", style: "text-align:center", text: "harness" }), el("th", { class: c.id === st.col ? "sel-sub" : "", style: "text-align:center", text: "agent" }));
     }
     t.append(el("thead", {}, h1, h2));
     const tb = el("tbody", {});
@@ -118,7 +118,7 @@ MC.onReady(async () => {
     const rows = d.systems.map((s) => {
       const a = d.cell(st.col, "single", s.id), b = d.cell(st.col, "multi", s.id), va = val(a), vb = val(b), x = diffs[s.id];
       const u = paper ? (st.metric === "f1" ? x.u_f1 : x.u) : null;       // the paper's difference and interval
-      const tip = [["single-turn", show(va)], ["multi-turn", show(vb)], ["difference", signed(u ? u.diff : vb - va)]];
+      const tip = [["harness-issued", show(va)], ["agent-issued", show(vb)], ["difference", signed(u ? u.diff : vb - va)]];
       if (u) tip.push(["95% interval", `${signed(u.lo)} to ${signed(u.hi)}`]);
       else if (st.metric === "judge" && st.avg === "micro") tip.push(["95% interval", `${signed(x.lo)} to ${signed(x.hi)}`]);
       tip.push(["searches per question", f1(b.searches)], ["turns per question", f1(b.turns)]);
@@ -127,18 +127,18 @@ MC.onReady(async () => {
     const nh = val(d.cell(st.col, "single", "nohistory")), fc = val(d.cell(st.col, "single", "fullcontext"));
     const hi = Math.max(fc || 0, ...rows.map((r) => Math.max(r.a, r.b)));
     MC.dumbbell($("regime-chart"), { rows, refs: [{ value: nh, label: "No history" }, { value: fc, label: "Full context" }],
-      domain: [0, Math.ceil((hi + 4) / 10) * 10], names: ["single-turn", "multi-turn"], aria: `${METRIC[st.metric]}: single-turn against multi-turn, ${colLabel()}` });
-    $("regime-title").textContent = `Single-turn against multi-turn · ${colLabel()}`;
+      domain: [0, Math.ceil((hi + 4) / 10) * 10], names: ["harness-issued", "agent-issued"], aria: `${METRIC[st.metric]}: harness-issued against agent-issued, ${colLabel()}` });
+    $("regime-title").textContent = `Harness-issued against agent-issued · ${colLabel()}`;
     $("regime-sub").textContent = `${METRIC[st.metric]}, ${st.avg === "macro" ? "mean of the five benchmarks" : "over all questions"}${st.noTime ? ", time questions left out" : ""}. ` +
       (paper ? "A difference whose 95% interval includes 0 is marked “≈ tie”, as in the paper. " : useTie ? `Differences of ${f1(tie)} points or less are within run-to-run noise and marked “≈ tie”. ` : "") +
-      (st.metric === "f1" ? "Token F1 falls with answer length, and multi-turn answers are longer, so read F1 differences between regimes with care." : "");
+      (st.metric === "f1" ? "Token F1 falls with answer length, and agent-issued answers are longer, so read F1 differences between regimes with care." : "");
     if (paper && st.metric === "judge") {
       // the paper's order of the five systems, with the gap to the next one and its interval
       const P = d.paper.orders[st.col], gap = (g) => (g ? `${signed(g.diff)} (${signed(g.lo)} to ${signed(g.hi)})${g.tie ? " ≈ tie" : ""}` : "");
       const half = (regime, i) => { const o = P[regime], s = o.order[i]; return [d.name[s], f1(val(d.cell(st.col, regime, s))), gap(o.gaps[i])]; };
-      MC.clear($("rank")).append(MC.table(["Place", "Single-turn", "Score", "Gap to the next (95% interval)", "Multi-turn", "Score", "Gap to the next (95% interval)"],
+      MC.clear($("rank")).append(MC.table(["Place", "Harness-issued", "Score", "Gap to the next (95% interval)", "Agent-issued", "Score", "Gap to the next (95% interval)"],
         P.single.order.map((_, i) => [String(i + 1), ...half("single", i), ...half("multi", i)])));
-      $("rank-sub").textContent = `The five systems in order of judge accuracy. A gap to the next system is a tie when its 95% interval includes 0, so these runs cannot order the two. Kendall's τ between the single-turn and the multi-turn order: ${P.tau.toFixed(2)}.`;
+      $("rank-sub").textContent = `The five systems in order of judge accuracy. A gap to the next system is a tie when its 95% interval includes 0, so these runs cannot order the two. Kendall's τ between the harness-issued and the agent-issued order: ${P.tau.toFixed(2)}.`;
       return;
     }
     // ranking with ties
@@ -149,7 +149,7 @@ MC.onReady(async () => {
     const order = d.systems.map((s, i) => i).sort((p, q) => sv[q] - sv[p]);
     // the paired difference where the paper has one (it can differ from the difference of the two rounded scores by 0.1)
     const pd = (i) => { const x = diffs[d.systems[i].id], u = paper ? (st.metric === "f1" ? x.u_f1 : x.u) : null; return u ? u.diff : mv[i] - sv[i]; };
-    MC.clear($("rank")).append(MC.table(["", "Single-turn", "Rank", "Multi-turn", "Rank", "Difference"],
+    MC.clear($("rank")).append(MC.table(["", "Harness-issued", "Rank", "Agent-issued", "Rank", "Difference"],
       order.map((i) => [d.systems[i].name, show(sv[i]), rk(rs[i]), show(mv[i]), rk(rm[i]), signed(pd(i)) + (useTie && MC.isTie(sv[i], mv[i], tie) ? " (tie)" : "")])));
     $("rank-sub").textContent = useTie
       ? `A rank like “1–3” means the system is within ${f1(tie)} points of the systems in those places, so these runs cannot order them.`
@@ -167,7 +167,7 @@ MC.onReady(async () => {
     for (const b of d.benchmarks) {
       const n = st.noTime && b.n_time ? b.n - b.n_time : b.n;
       h1.append(el("th", { class: "grp", colspan: 2 }, b.name, el("br"), el("span", { class: "muted small", text: `${n} questions${st.noTime && b.n_time ? ", no time questions" : ""}` })));
-      h2.append(el("th", { style: "text-align:center", text: "single" }), el("th", { style: "text-align:center", text: "multi" }));
+      h2.append(el("th", { style: "text-align:center", text: "harness" }), el("th", { style: "text-align:center", text: "agent" }));
     }
     t.append(el("thead", {}, h1, h2));
     const tb = el("tbody", {});
@@ -192,7 +192,7 @@ MC.onReady(async () => {
 
     // time questions against the rest
     const tt = MC.clear($("bench-time"));
-    const head = ["", "LoCoMo time, single", "multi", "LoCoMo other, single", "multi", "LongMemEval time, single", "multi", "LongMemEval other, single", "multi"];
+    const head = ["", "LoCoMo time, harness", "agent", "LoCoMo other, harness", "agent", "LongMemEval time, harness", "agent", "LongMemEval other, harness", "agent"];
     const body = conds.map((s) => {
       const row = [s.name];
       for (const b of ["locomo", "longmemeval"]) for (const part of ["t", "nt"]) for (const r of ["single", "multi"]) {
@@ -208,7 +208,7 @@ MC.onReady(async () => {
     const types = d.cell(st.col, "single", "nohistory").types.map((x) => [x[0], x[1], x[2]]);
     const lookup = (c) => Object.fromEntries(c.types.map((x) => [x[0] + "|" + x[1], x[3]]));
     const cols = [];
-    for (const s of conds) for (const r of ["single", "multi"]) { const c = d.cell(st.col, r, s.id); if (c) cols.push([`${s.name}, ${r}`, lookup(c)]); }
+    for (const s of conds) for (const r of ["single", "multi"]) { const c = d.cell(st.col, r, s.id); if (c) cols.push([`${s.name}, ${r === "single" ? "harness" : "agent"}`, lookup(c)]); }
     ty.append(el("p", { class: "small muted", text: "Judge accuracy (%) by the benchmark's own question type. Small groups (under about 30 questions) are too noisy to compare." }),
       MC.table(["Benchmark", "Question type", "Questions", ...cols.map((c) => c[0])],
         types.map(([b, t, n]) => [d.bench[b].name, t.replace(/_/g, " "), int(n), ...cols.map((c) => f1(c[1][b + "|" + t]))])));
@@ -238,12 +238,12 @@ MC.onReady(async () => {
     const multi = d.systems.map((s) => row(d.cell(st.col, "multi", s.id), s.name));
     const single = conds.map((s) => row(d.cell(st.col, "single", s.id), s.name));
     const max = Math.max(...[...multi, ...single].filter((r) => r.parts).map((r) => r.parts.reduce((a, b) => a + b, 0))) * 1.02;
-    MC.stackBars($("cost-multi"), { rows: multi, colors, max, aria: "Tokens per question by cache status, multi-turn" });
-    if (single.some((r) => r.parts)) MC.stackBars($("cost-single"), { rows: single, colors, max, aria: "Tokens per question by cache status, single-turn" });
-    else MC.clear($("cost-single")).append(el("p", { class: "small muted", text: "Single-turn runs of this column did not record token counts. They are available for DeepSeek V4 Flash on OpenClaw." }));
+    MC.stackBars($("cost-multi"), { rows: multi, colors, max, aria: "Tokens per question by cache status, agent-issued" });
+    if (single.some((r) => r.parts)) MC.stackBars($("cost-single"), { rows: single, colors, max, aria: "Tokens per question by cache status, harness-issued" });
+    else MC.clear($("cost-single")).append(el("p", { class: "small muted", text: "Harness-issued runs of this column did not record token counts. They are available for DeepSeek V4 Flash on OpenClaw." }));
     MC.scatter($("cost-scatter"), { points: d.systems.map((s) => { const c = d.cell(st.col, "multi", s.id); const u = MC.usd(c.tokens, st.price);
       return { label: s.name, x: u == null ? null : u * 1000, y: val(c), tip: [["cost per 1,000 questions", per1k(c)], [METRIC[st.metric], show(val(c))], ["turns per question", f1(c.turns)]] }; }),
-      xLabel: "cost per 1,000 questions ($), at the prices set above", yLabel: METRIC[st.metric], xFmt: (v) => "$" + (v < 10 ? v.toFixed(1) : Math.round(v)), aria: "Cost against accuracy, multi-turn" });
+      xLabel: "cost per 1,000 questions ($), at the prices set above", yLabel: METRIC[st.metric], xFmt: (v) => "$" + (v < 10 ? v.toFixed(1) : Math.round(v)), aria: "Cost against accuracy, agent-issued" });
     const body = [];
     for (const r of ["single", "multi"]) for (const s of conds) {
       const c = d.cell(st.col, r, s.id);
@@ -282,7 +282,7 @@ MC.onReady(async () => {
     const get = (regime, s) => d.retrieval.find((x) => x.col === st.col && x.regime === regime && x.system === s);
     const ret = MC.clear($("retrieval"));
     ret.append(MC.table(
-      ["", "Evidence retrieved, single-turn", "Wrong answers with no evidence, single-turn", "Evidence retrieved, multi-turn", "Wrong answers with no evidence, multi-turn"],
+      ["", "Evidence retrieved, harness-issued", "Wrong answers with no evidence, harness-issued", "Evidence retrieved, agent-issued", "Wrong answers with no evidence, agent-issued"],
       d.systems.map((s) => { const a = get("single", s.id), b = get("multi", s.id); const p = (x, k) => (x ? f1(x[k]) + "%" : "not available");
         return [s.name + (s.id === "mem0" || s.id === "hindsight" ? " (rough test)" : ""), p(a, "retrieved"), p(a, "wrong_missed"), p(b, "retrieved"), p(b, "wrong_missed")]; })));
     // the build leaves a column out when its saved retrieval is from a run that a guarded Mem0 rerun replaced
